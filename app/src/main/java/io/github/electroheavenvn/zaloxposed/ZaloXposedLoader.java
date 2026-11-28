@@ -47,7 +47,6 @@ public class ZaloXposedLoader extends XposedModule
 
     static
     {
-        System.loadLibrary("dexkit");
         hooks.add(new NativeHook());
         System.loadLibrary("ZaloXposedNative");
         MorpheConstants.isPatchedByMorphe();    // dummy call to invoke JNI_OnLoad
