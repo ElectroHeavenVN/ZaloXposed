@@ -67,6 +67,12 @@ android {
             jniLibs.srcDirs = ["$rootDir/ZaloXposedNative"]
         }
     }
+
+    packaging {
+        jniLibs {
+            excludes += "**/libdexkit.so"
+        }
+    }
 }
 
 dependencies {
