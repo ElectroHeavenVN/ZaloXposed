@@ -19,7 +19,7 @@ public class SilentTypingHook extends BaseJavaHook
     @Override
     public void installHooks() throws Throwable
     {
-        List<Method> methods = DexKitCache.GetMethods("SilentTyping_1", () -> bridge.findMethod(FindMethod.create()
+        List<Method> methods = DexKitCache.GetMethods("SilentTyping_1_Old", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
                 .returnType("void")
@@ -32,9 +32,21 @@ public class SilentTypingHook extends BaseJavaHook
             )), classLoader);
         if (methods.isEmpty())
         {
-            Logger.e("Target method not found");
-            return;
+            //261201
+            methods = DexKitCache.GetMethods("SilentTyping_1", () -> bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                    .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                    .returnType("void")
+                    .paramCount(2)
+                    .paramTypes(null, "boolean")
+                    .addUsingString("MessageRepository", StringMatchType.Equals)
+                    .addUsingNumber(10000)
+                    .addUsingNumber(3000)
+                    .addUsingNumber(3600001)
+                )), classLoader);
         }
+        if (methods.isEmpty())
+            return;
         for (Method method : methods)
         {
             doHook(method, chain ->

@@ -201,7 +201,6 @@ public class EnableChatHeadHook extends BaseJavaHook
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
                 .paramCount(0)
                 .usingNumbers(36, 44, 53, 63, 89, 137)
-                .addUsingNumber(5200)
                 .addUsingNumber(3000)
                 .addUsingString("ConversationLabel", StringMatchType.Equals)
                 .addUsingString("checkRetrySyncTabReddot ", StringMatchType.Equals)
