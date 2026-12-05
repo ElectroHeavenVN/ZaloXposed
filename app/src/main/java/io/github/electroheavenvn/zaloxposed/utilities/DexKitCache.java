@@ -21,23 +21,23 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import io.github.electroheavenvn.zaloxposed.BuildConfig;
 
 public final class DexKitCache
 {
-    private DexKitCache() {}
+    private DexKitCache() { }
 
     private static JSONObject cache = new JSONObject();
     private static boolean needsUpdate = false;
+    private static int currentZaloVersionCode;
+    private static final int currentZaloXposedVersionCode = BuildConfig.MODULE_VERSION_CODE;
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
     public static void Load(ClassLoader classLoader, String appdataDir) throws Exception
     {
-        // Don't use Utils.GetAppVersionCode here, Utils.Init is not called yet, so it will return 0
-        Class<?> buildConfig = Class.forName("com.zing.zalo.BuildConfig", false, classLoader);
-        Field versionCodeField = buildConfig.getDeclaredField("VERSION_CODE");
-        int appVersionCode = versionCodeField.getInt(null);
+        currentZaloVersionCode = Class.forName("com.zing.zalo.BuildConfig", false, classLoader).getDeclaredField("VERSION_CODE").getInt(null);
         File file = new File(Utils.GetZaloXposedDir(appdataDir), "dexkit_cache.json");
         if (!file.exists())
         {
@@ -55,12 +55,17 @@ public final class DexKitCache
             content.append(line).append("\n");
         reader.close();
         cache = new JSONObject(content.toString());
-        boolean isZaloUpdated = cache.optInt("version_code", -1) != appVersionCode;
-        boolean isModuleUpdated = cache.optInt("module_version_code", -1) != BuildConfig.MODULE_VERSION_CODE;
+        boolean isZaloUpdated = cache.optInt("version_code", -1) != currentZaloVersionCode;
+        boolean isModuleUpdated = cache.optInt("module_version_code", -1) != currentZaloXposedVersionCode;
         if (isZaloUpdated || isModuleUpdated)
         {
             cache = new JSONObject();
             needsUpdate = true;
+            try
+            {
+                nativeClearCache();
+            }
+            catch (Exception e) { Logger.e(e); }
         }
         if (cache.optJSONObject("constructors") == null)
             cache.put("constructors", new JSONObject());
@@ -76,8 +81,8 @@ public final class DexKitCache
     {
         if (!needsUpdate)
             return;
-        cache.put("version_code", Utils.GetAppVersionCode());
-        cache.put("module_version_code", BuildConfig.MODULE_VERSION_CODE);
+        cache.put("version_code", currentZaloVersionCode);
+        cache.put("module_version_code", currentZaloXposedVersionCode);
         File file = new File(Utils.GetZaloXposedDir(), "dexkit_cache.json");
         FileWriter fw = new FileWriter(file);
         fw.write(cache.toString());
@@ -90,18 +95,22 @@ public final class DexKitCache
     {
         try
         {
+            nativeClearCache();
+        }
+        catch (Exception e) { Logger.e(e); }
+        try
+        {
             cache = new JSONObject();
             needsUpdate = false;
             File file = new File(Utils.GetZaloXposedDir(), "dexkit_cache.json");
             if (file.exists())
                 return file.delete();
-            return true;
+            // file = new File(Utils.GetZaloXposedDir(), "dexkitnative_cache");
+            // if (file.exists())
+            //     return file.delete();
         }
-        catch (Exception e)
-        {
-            Logger.e(e);
-            return false;
-        }
+        catch (Exception e) { Logger.e(e); }
+        return false;
     }
 
     @SuppressWarnings("BusyWait")
@@ -127,56 +136,19 @@ public final class DexKitCache
 
     public static List<Constructor<?>> GetConstructors(String key, Supplier<List<MethodData>> matcher, ClassLoader classLoader)
     {
-        try
+        List<Constructor<?>> list = InternalGetConstructors(key, matcher, classLoader);
+        if (list.isEmpty())
         {
-            JSONObject constructorsObj = cache.getJSONObject("constructors");
-            if (constructorsObj.has(key))
-            {
-                JSONArray cached = constructorsObj.getJSONArray(key);
-                List<Constructor<?>> constructors = new ArrayList<>();
-                for (int i = 0; i < cached.length(); i++)
-                {
-                    String descriptor = cached.getString(i);
-                    Constructor<?> constructor = new DexMethod(descriptor).getConstructorInstance(classLoader);
-                    constructor.setAccessible(true);
-                    constructors.add(constructor);
-                }
-                return constructors;
-            }
+            LogError("Target constructors not found for key: " + key);
+            return new ArrayList<>();
         }
-        catch (Exception e) { Logger.e(e); }
-        try
-        {
-            Logger.d("[Ctor] Cache miss for key: " + key);
-            List<MethodData> methodDataList = matcher.get();
-            if (methodDataList == null)
-                return new ArrayList<>();
-            List<Constructor<?>> result = new ArrayList<>();
-            JSONArray jsonArray = new JSONArray();
-            for (MethodData md : methodDataList)
-            {
-                try
-                {
-                    Constructor<?> constructor = md.getConstructorInstance(classLoader);
-                    constructor.setAccessible(true);
-                    result.add(constructor);
-                    jsonArray.put(md.getDescriptor());
-                }
-                catch (Exception e) { Logger.e(e); }
-            }
-            JSONObject constructorsObj = cache.optJSONObject("constructors");
-            assert constructorsObj != null;
-            constructorsObj.put(key, jsonArray);
-            needsUpdate = true;
-            return result;
-        }
-        catch (Exception e) { Logger.e(e); }
-        return new ArrayList<>();
+        LogDebug("Found constructors for key: " + key + " -> " + list.stream().map(Constructor::getName).collect(Collectors.joining(", ")));
+        return list;
     }
 
     public static Constructor<?> GetConstructor(String key, Supplier<List<MethodData>> matcher, ClassLoader classLoader)
     {
-        List<Constructor<?>> list = GetConstructors(key, matcher, classLoader);
+        List<Constructor<?>> list = InternalGetConstructors(key, matcher, classLoader);
         if (list.isEmpty())
         {
             LogError("Target constructor not found for key: " + key);
@@ -184,61 +156,26 @@ public final class DexKitCache
         }
         if (list.size() > 1)
             LogWarn("Multiple constructors found for key: " + key);
-        return list.get(0);
+        Constructor<?> constructor = list.get(0);
+        LogDebug("Found constructor for key: " + key + " -> " + constructor.getName());
+        return constructor;
     }
 
     public static List<Class<?>> GetClasses(String key, Supplier<List<ClassData>> matcher, ClassLoader classLoader)
     {
-        try
+        List<Class<?>> list = InternalGetClasses(key, matcher, classLoader);
+        if (list.isEmpty())
         {
-            JSONObject classesObj = cache.getJSONObject("classes");
-            if (classesObj.has(key))
-            {
-                JSONArray cached = classesObj.getJSONArray(key);
-                if (cached.length() > 0)
-                {
-                    List<Class<?>> classes = new ArrayList<>();
-                    for (int i = 0; i < cached.length(); i++)
-                    {
-                        String descriptor = cached.getString(i);
-                        classes.add(new DexClass(descriptor).getInstance(classLoader));
-                    }
-                    return classes;
-                }
-            }
+            LogError("Target classes not found for key: " + key);
+            return new ArrayList<>();
         }
-        catch (Exception e) { Logger.e(e); }
-        try
-        {
-            Logger.d("[Class] Cache miss for key: " + key);
-            List<ClassData> classDataList = matcher.get();
-            if (classDataList == null)
-                return new ArrayList<>();
-            List<Class<?>> result = new ArrayList<>();
-            JSONArray jsonArray = new JSONArray();
-            for (ClassData cd : classDataList)
-            {
-                try
-                {
-                    Class<?> clazz = cd.getInstance(classLoader);
-                    result.add(clazz);
-                    jsonArray.put(cd.getDescriptor());
-                }
-                catch (Exception e) { Logger.e(e); }
-            }
-            JSONObject classesObj = cache.optJSONObject("classes");
-            assert classesObj != null;
-            classesObj.put(key, jsonArray);
-            needsUpdate = true;
-            return result;
-        }
-        catch (Exception e) { Logger.e(e); }
-        return new ArrayList<>();
+        LogDebug("Found classes for key: " + key + " -> " + list.stream().map(Class::getName).collect(Collectors.joining(", ")));
+        return list;
     }
 
     public static Class<?> GetClass(String key, Supplier<List<ClassData>> matcher, ClassLoader classLoader)
     {
-        List<Class<?>> list = GetClasses(key, matcher, classLoader);
+        List<Class<?>> list = InternalGetClasses(key, matcher, classLoader);
         if (list.isEmpty())
         {
             LogError("Target class not found for key: " + key);
@@ -246,64 +183,26 @@ public final class DexKitCache
         }
         if (list.size() > 1)
             LogWarn("Multiple classes found for key: " + key);
-        return list.get(0);
+        Class<?> clazz = list.get(0);
+        LogDebug("Found class for key: " + key + " -> " + clazz.getName());
+        return clazz;
     }
 
     public static List<Field> GetFields(String key, Supplier<List<FieldData>> matcher, ClassLoader classLoader)
     {
-        try
+        List<Field> list = InternalGetFields(key, matcher, classLoader);
+        if (list.isEmpty())
         {
-            JSONObject fieldsObj = cache.getJSONObject("fields");
-            if (fieldsObj.has(key))
-            {
-                JSONArray cached = fieldsObj.getJSONArray(key);
-                if (cached.length() > 0)
-                {
-                    List<Field> fields = new ArrayList<>();
-                    for (int i = 0; i < cached.length(); i++)
-                    {
-                        String descriptor = cached.getString(i);
-                        Field field = new DexField(descriptor).getFieldInstance(classLoader);
-                        field.setAccessible(true);
-                        fields.add(field);
-                    }
-                    return fields;
-                }
-            }
+            LogError("Target fields not found for key: " + key);
+            return new ArrayList<>();
         }
-        catch (Exception e) { Logger.e(e); }
-        try
-        {
-            Logger.d("[Field] Cache miss for key: " + key);
-            List<FieldData> fieldDataList = matcher.get();
-            if (fieldDataList == null)
-                return new ArrayList<>();
-            List<Field> result = new ArrayList<>();
-            JSONArray jsonArray = new JSONArray();
-            for (FieldData fd : fieldDataList)
-            {
-                try
-                {
-                    Field field = fd.getFieldInstance(classLoader);
-                    field.setAccessible(true);
-                    result.add(field);
-                    jsonArray.put(fd.getDescriptor());
-                }
-                catch (Exception e) { Logger.e(e); }
-            }
-            JSONObject fieldsObj = cache.optJSONObject("fields");
-            assert fieldsObj != null;
-            fieldsObj.put(key, jsonArray);
-            needsUpdate = true;
-            return result;
-        }
-        catch (Exception e) { Logger.e(e); }
-        return new ArrayList<>();
+        LogDebug("Found fields for key: " + key + " -> " + list.stream().map(f -> f.getDeclaringClass().getName() + "." + f.getName()).collect(Collectors.joining(", ")));
+        return list;
     }
 
     public static Field GetField(String key, Supplier<List<FieldData>> matcher, ClassLoader classLoader)
     {
-        List<Field> list = GetFields(key, matcher, classLoader);
+        List<Field> list = InternalGetFields(key, matcher, classLoader);
         if (list.isEmpty())
         {
             LogError("Target field not found for key: " + key);
@@ -311,64 +210,26 @@ public final class DexKitCache
         }
         if (list.size() > 1)
             LogWarn("Multiple fields found for key: " + key);
-        return list.get(0);
+        Field field = list.get(0);
+        LogDebug("Found field for key: " + key + " -> " + field.getDeclaringClass().getName() + "." + field.getName());
+        return field;
     }
 
     public static List<Method> GetMethods(String key, Supplier<List<MethodData>> matcher, ClassLoader classLoader)
     {
-        try
+        List<Method> list = InternalGetMethods(key, matcher, classLoader);
+        if (list.isEmpty())
         {
-            JSONObject methodsObj = cache.getJSONObject("methods");
-            if (methodsObj.has(key))
-            {
-                JSONArray cached = methodsObj.getJSONArray(key);
-                if (cached.length() > 0)
-                {
-                    List<Method> methods = new ArrayList<>();
-                    for (int i = 0; i < cached.length(); i++)
-                    {
-                        String descriptor = cached.getString(i);
-                        Method method = new DexMethod(descriptor).getMethodInstance(classLoader);
-                        method.setAccessible(true);
-                        methods.add(method);
-                    }
-                    return methods;
-                }
-            }
+            LogError("Target methods not found for key: " + key);
+            return new ArrayList<>();
         }
-        catch (Exception e) { Logger.e(e); }
-        try
-        {
-            Logger.d("[Method] Cache miss for key: " + key);
-            List<MethodData> methodDataList = matcher.get();
-            if (methodDataList == null)
-                return new ArrayList<>();
-            List<Method> result = new ArrayList<>();
-            JSONArray jsonArray = new JSONArray();
-            for (MethodData md : methodDataList)
-            {
-                try
-                {
-                    Method method = md.getMethodInstance(classLoader);
-                    method.setAccessible(true);
-                    result.add(method);
-                    jsonArray.put(md.getDescriptor());
-                }
-                catch (Exception e) { Logger.e(e); }
-            }
-            JSONObject methodsObj = cache.optJSONObject("methods");
-            assert methodsObj != null;
-            methodsObj.put(key, jsonArray);
-            needsUpdate = true;
-            return result;
-        }
-        catch (Exception e) { Logger.e(e); }
-        return new ArrayList<>();
+        LogDebug("Found methods for key: " + key + " -> " + list.stream().map(m -> m.getDeclaringClass().getName() + "." + m.getName()).collect(Collectors.joining(", ")));
+        return list;
     }
 
     public static Method GetMethod(String key, Supplier<List<MethodData>> matcher, ClassLoader classLoader)
     {
-        List<Method> list = GetMethods(key, matcher, classLoader);
+        List<Method> list = InternalGetMethods(key, matcher, classLoader);
         if (list.isEmpty())
         {
             LogError("Target method not found for key: " + key);
@@ -376,7 +237,9 @@ public final class DexKitCache
         }
         if (list.size() > 1)
             LogWarn("Multiple methods found for key: " + key);
-        return list.get(0);
+        Method method = list.get(0);
+        LogDebug("Found method for key: " + key + " -> " + method.getDeclaringClass().getName() + "." + method.getName());
+        return method;
     }
 
     public static List<Constructor<?>> GetConstructorsRaw(String key, ClassLoader classLoader)
@@ -408,7 +271,7 @@ public final class DexKitCache
     public static Constructor<?> GetConstructorRaw(String key, ClassLoader classLoader)
     {
         List<Constructor<?>> list = GetConstructorsRaw(key, classLoader);
-        if (list.isEmpty())   
+        if (list.isEmpty())
             return null;
         if (list.size() > 1)
             LogWarn("Multiple constructors found for key: " + key);
@@ -518,7 +381,7 @@ public final class DexKitCache
     public static Field GetFieldRaw(String key, ClassLoader classLoader)
     {
         List<Field> list = GetFieldsRaw(key, classLoader);
-        if (list.isEmpty())   
+        if (list.isEmpty())
             return null;
         if (list.size() > 1)
             LogWarn("Multiple fields found for key: " + key);
@@ -574,7 +437,7 @@ public final class DexKitCache
     public static Method GetMethodRaw(String key, ClassLoader classLoader)
     {
         List<Method> list = GetMethodsRaw(key, classLoader);
-        if (list.isEmpty())   
+        if (list.isEmpty())
             return null;
         if (list.size() > 1)
             LogWarn("Multiple methods found for key: " + key);
@@ -603,7 +466,205 @@ public final class DexKitCache
     {
         SetMethodsRaw(key, List.of(method));
     }
-    
+
+    private static List<Constructor<?>> InternalGetConstructors(String key, Supplier<List<MethodData>> matcher, ClassLoader classLoader)
+    {
+        try
+        {
+            JSONObject constructorsObj = cache.getJSONObject("constructors");
+            if (constructorsObj.has(key))
+            {
+                JSONArray cached = constructorsObj.getJSONArray(key);
+                List<Constructor<?>> constructors = new ArrayList<>();
+                for (int i = 0; i < cached.length(); i++)
+                {
+                    String descriptor = cached.getString(i);
+                    Constructor<?> constructor = new DexMethod(descriptor).getConstructorInstance(classLoader);
+                    constructor.setAccessible(true);
+                    constructors.add(constructor);
+                }
+                return constructors;
+            }
+        }
+        catch (Exception e) { Logger.e(e); }
+        try
+        {
+            List<MethodData> methodDataList = matcher.get();
+            if (methodDataList == null)
+                return new ArrayList<>();
+            List<Constructor<?>> result = new ArrayList<>();
+            JSONArray jsonArray = new JSONArray();
+            for (MethodData md : methodDataList)
+            {
+                try
+                {
+                    Constructor<?> constructor = md.getConstructorInstance(classLoader);
+                    constructor.setAccessible(true);
+                    result.add(constructor);
+                    jsonArray.put(md.getDescriptor());
+                }
+                catch (Exception e) { Logger.e(e); }
+            }
+            JSONObject constructorsObj = cache.optJSONObject("constructors");
+            assert constructorsObj != null;
+            constructorsObj.put(key, jsonArray);
+            needsUpdate = true;
+            return result;
+        }
+        catch (Exception e) { Logger.e(e); }
+        return new ArrayList<>();
+    }
+
+    private static List<Class<?>> InternalGetClasses(String key, Supplier<List<ClassData>> matcher, ClassLoader classLoader)
+    {
+        try
+        {
+            JSONObject classesObj = cache.getJSONObject("classes");
+            if (classesObj.has(key))
+            {
+                JSONArray cached = classesObj.getJSONArray(key);
+                if (cached.length() > 0)
+                {
+                    List<Class<?>> classes = new ArrayList<>();
+                    for (int i = 0; i < cached.length(); i++)
+                    {
+                        String descriptor = cached.getString(i);
+                        classes.add(new DexClass(descriptor).getInstance(classLoader));
+                    }
+                    return classes;
+                }
+            }
+        }
+        catch (Exception e) { Logger.e(e); }
+        try
+        {
+            List<ClassData> classDataList = matcher.get();
+            if (classDataList == null)
+                return new ArrayList<>();
+            List<Class<?>> result = new ArrayList<>();
+            JSONArray jsonArray = new JSONArray();
+            for (ClassData cd : classDataList)
+            {
+                try
+                {
+                    Class<?> clazz = cd.getInstance(classLoader);
+                    result.add(clazz);
+                    jsonArray.put(cd.getDescriptor());
+                }
+                catch (Exception e) { Logger.e(e); }
+            }
+            JSONObject classesObj = cache.optJSONObject("classes");
+            assert classesObj != null;
+            classesObj.put(key, jsonArray);
+            needsUpdate = true;
+            return result;
+        }
+        catch (Exception e) { Logger.e(e); }
+        return new ArrayList<>();
+    }
+
+    private static List<Field> InternalGetFields(String key, Supplier<List<FieldData>> matcher, ClassLoader classLoader)
+    {
+        try
+        {
+            JSONObject fieldsObj = cache.getJSONObject("fields");
+            if (fieldsObj.has(key))
+            {
+                JSONArray cached = fieldsObj.getJSONArray(key);
+                if (cached.length() > 0)
+                {
+                    List<Field> fields = new ArrayList<>();
+                    for (int i = 0; i < cached.length(); i++)
+                    {
+                        String descriptor = cached.getString(i);
+                        Field field = new DexField(descriptor).getFieldInstance(classLoader);
+                        field.setAccessible(true);
+                        fields.add(field);
+                    }
+                    return fields;
+                }
+            }
+        }
+        catch (Exception e) { Logger.e(e); }
+        try
+        {
+            List<FieldData> fieldDataList = matcher.get();
+            if (fieldDataList == null)
+                return new ArrayList<>();
+            List<Field> result = new ArrayList<>();
+            JSONArray jsonArray = new JSONArray();
+            for (FieldData fd : fieldDataList)
+            {
+                try
+                {
+                    Field field = fd.getFieldInstance(classLoader);
+                    field.setAccessible(true);
+                    result.add(field);
+                    jsonArray.put(fd.getDescriptor());
+                }
+                catch (Exception e) { Logger.e(e); }
+            }
+            JSONObject fieldsObj = cache.optJSONObject("fields");
+            assert fieldsObj != null;
+            fieldsObj.put(key, jsonArray);
+            needsUpdate = true;
+            return result;
+        }
+        catch (Exception e) { Logger.e(e); }
+        return new ArrayList<>();
+    }
+
+    private static List<Method> InternalGetMethods(String key, Supplier<List<MethodData>> matcher, ClassLoader classLoader)
+    {
+        try
+        {
+            JSONObject methodsObj = cache.getJSONObject("methods");
+            if (methodsObj.has(key))
+            {
+                JSONArray cached = methodsObj.getJSONArray(key);
+                if (cached.length() > 0)
+                {
+                    List<Method> methods = new ArrayList<>();
+                    for (int i = 0; i < cached.length(); i++)
+                    {
+                        String descriptor = cached.getString(i);
+                        Method method = new DexMethod(descriptor).getMethodInstance(classLoader);
+                        method.setAccessible(true);
+                        methods.add(method);
+                    }
+                    return methods;
+                }
+            }
+        }
+        catch (Exception e) { Logger.e(e); }
+        try
+        {
+            List<MethodData> methodDataList = matcher.get();
+            if (methodDataList == null)
+                return new ArrayList<>();
+            List<Method> result = new ArrayList<>();
+            JSONArray jsonArray = new JSONArray();
+            for (MethodData md : methodDataList)
+            {
+                try
+                {
+                    Method method = md.getMethodInstance(classLoader);
+                    method.setAccessible(true);
+                    result.add(method);
+                    jsonArray.put(md.getDescriptor());
+                }
+                catch (Exception e) { Logger.e(e); }
+            }
+            JSONObject methodsObj = cache.optJSONObject("methods");
+            assert methodsObj != null;
+            methodsObj.put(key, jsonArray);
+            needsUpdate = true;
+            return result;
+        }
+        catch (Exception e) { Logger.e(e); }
+        return new ArrayList<>();
+    }
+
     private static String getPrefix()
     {
         StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
@@ -616,8 +677,10 @@ public final class DexKitCache
         }
         return "";
     }
-    
-    public static void LogDebug(String msg) { Logger.d(getPrefix() + msg); }
-    public static void LogWarn(String msg) { Logger.w(getPrefix() + msg); }
-    public static void LogError(String msg) { Logger.e(getPrefix() + msg); }
+
+    private static void LogDebug(String msg) { Logger.d(getPrefix() + msg); }
+    private static void LogWarn(String msg) { Logger.w(getPrefix() + msg); }
+    private static void LogError(String msg) { Logger.e(getPrefix() + msg); }
+
+    private static native void nativeClearCache();
 }

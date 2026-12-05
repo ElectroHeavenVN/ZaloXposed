@@ -6,7 +6,6 @@ import java.lang.reflect.Executable;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import io.github.electroheavenvn.zaloxposed.hooks.nativehook.BaseNativeHook;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
@@ -22,7 +21,6 @@ public abstract class BaseJavaHook extends BaseHook
 
     protected XposedInterface.HookHandle doHook(Executable origin, XposedInterface.Hooker hooker)
     {
-        Integer.class.getDeclaredMethods();
         logHook(origin, XposedInterface.PRIORITY_DEFAULT, hooker);
         XposedInterface.HookHandle handle = module.hook(origin).intercept(hooker);
         if (!hooks.containsKey(origin) || hooks.get(origin) == null)
@@ -142,7 +140,7 @@ public abstract class BaseJavaHook extends BaseHook
         {
             StackTraceElement element = stackTrace[i];
             String className = element.getClassName();
-            if (className.equals(BaseHook.class.getName()) || className.equals(BaseNativeHook.class.getName()))
+            if (className.equals(BaseHook.class.getName()) || className.equals(BaseJavaHook.class.getName()))
                 continue;
             String simpleName = className.substring(className.lastIndexOf('.') + 1);
             return "[" + simpleName + "] ";

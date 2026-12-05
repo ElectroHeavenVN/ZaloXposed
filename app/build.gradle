@@ -78,5 +78,6 @@ android {
 dependencies {
     implementation libs.dexkit
     implementation libs.smali.dexlib2
-    compileOnly("io.github.libxposed:api:102.0.0")
+    implementation libs.hiddenapibypass
+    compileOnly libs.xposedapi
 }

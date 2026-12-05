@@ -26,46 +26,6 @@ public final class ResourceHelper
     private static final Map<Integer, String> typeIdToTypeName = new ConcurrentHashMap<>();
     private static final Map<String, Integer> typeNameToTypeId = new ConcurrentHashMap<>();
 
-    private static void registerType(int typeByte, String typeName)
-    {
-        if (typeName == null)
-            return;
-        String lower = typeName.toLowerCase(Locale.ROOT);
-        typeIdToTypeName.put(typeByte, lower);
-        typeNameToTypeId.put(lower, typeByte);
-    }
-
-    private static void initDefaultTypeMappings()
-    {
-        registerType(0x01, "anim");
-        registerType(0x02, "animator");
-        registerType(0x03, "interpolator");
-        registerType(0x04, "attr");
-        registerType(0x05, "bool");
-        registerType(0x06, "color");
-        registerType(0x07, "dimen");
-        registerType(0x08, "drawable");
-        registerType(0x09, "id");
-        registerType(0x0a, "integer");
-        registerType(0x0b, "interpolator");
-        registerType(0x0c, "layout");
-        registerType(0x0d, "menu");
-        registerType(0x0e, "mipmap");
-        registerType(0x0f, "navigation");
-        registerType(0x10, "plurals");
-        registerType(0x11, "raw");
-        registerType(0x12, "string");
-        registerType(0x13, "style");
-        registerType(0x14, "styleable");
-        registerType(0x15, "transition");
-        registerType(0x16, "xml");
-    }
-
-    static
-    {
-        initDefaultTypeMappings();
-    }
-
     public static void Init(DexKitBridge bridge, ClassLoader classLoader)
     {
         resourceClasses.clear();
@@ -100,102 +60,25 @@ public final class ResourceHelper
         catch (Throwable t) { Logger.e(t); }
     }
 
-    private static void classifyClass(Class<?> clazz)
-    {
-        Field[] fields = clazz.getDeclaredFields();
-        int detectedTypeByte = -1;
-        for (Field f : fields)
-        {
-            if (f.getType() != int.class || !Modifier.isStatic(f.getModifiers()))
-                continue;
-            f.setAccessible(true);
-            int resId;
-            try
-            {
-                resId = f.getInt(null);
-            }
-            catch (Throwable t)
-            {
-                continue;
-            }
-            if ((resId >>> 24) == 0x7f)
-            {
-                detectedTypeByte = (resId >>> 16) & 0xff;
-                break;
-            }
-        }
-        if (detectedTypeByte == -1)
-            return;
-        String finalTypeName = typeIdToTypeName.get(detectedTypeByte);
-        if (finalTypeName == null)
-        {
-            for (Field f : fields)
-            {
-                String inferred = inferTypeFromName(f.getName());
-                if (inferred != null)
-                {
-                    registerType(detectedTypeByte, inferred);
-                    finalTypeName = inferred;
-                    break;
-                }
-            }
-        }
-        if (finalTypeName == null)
-        {
-            finalTypeName = "type_0x" + Integer.toHexString(detectedTypeByte);
-            registerType(detectedTypeByte, finalTypeName);
-        }
-        resourceClassesByType.computeIfAbsent(finalTypeName, k -> new ArrayList<>()).add(clazz);
-        for (Field f : fields)
-        {
-            if (f.getType() != int.class || !Modifier.isStatic(f.getModifiers()))
-                continue;
-            f.setAccessible(true);
-            int resId;
-            try
-            {
-                resId = f.getInt(null);
-            }
-            catch (Throwable t)
-            {
-                continue;
-            }
-            if ((resId >>> 24) != 0x7f)
-                continue;
-            int fTypeByte = (resId >>> 16) & 0xff;
-            String fTypeName = typeIdToTypeName.get(fTypeByte);
-            if (fTypeName == null)
-                fTypeName = finalTypeName;
-            resourceMapByType.computeIfAbsent(fTypeName, k -> new ConcurrentHashMap<>()).put(f.getName(), resId);
-        }
-    }
-
-    private static String inferTypeFromName(String name)
-    {
-        if (name == null || name.isEmpty())
-            return null;
-        if (name.startsWith("ic_") || name.startsWith("btn_") || name.startsWith("bg_") ||
-            name.startsWith("img_") || name.startsWith("selector_") || name.startsWith("layer_") ||
-            name.startsWith("shape_") || name.startsWith("ripple_") || name.startsWith("vector_"))
-            return "drawable";
-        if (name.startsWith("str_") || name.startsWith("txt_") || name.startsWith("msg_") ||
-            name.startsWith("label_") || name.startsWith("hint_") || name.startsWith("err_"))
-            return "string";
-        if (name.startsWith("layout_") || name.endsWith("_layout") || name.endsWith("_view") ||
-            name.endsWith("_fragment") || name.endsWith("_activity") || name.endsWith("_dialog"))
-            return "layout";
-        if (name.startsWith("color_") || name.startsWith("clr_"))
-            return "color";
-        if (name.startsWith("dimen_") || name.startsWith("dp_") || name.startsWith("sp_"))
-            return "dimen";
-        if (name.startsWith("anim_"))
-            return "anim";
-        if (name.startsWith("menu_"))
-            return "menu";
-        if (name.startsWith("raw_"))
-            return "raw";
-        return null;
-    }
+    public static int GetId(String name) { return GetResourceIdByName("id", name); }
+    public static int GetDrawable(String name) { return GetResourceIdByName("drawable", name); }
+    public static int GetString(String name) { return GetResourceIdByName("string", name); }
+    public static int GetLayout(String name) { return GetResourceIdByName("layout", name); }
+    public static int GetColor(String name) { return GetResourceIdByName("color", name); }
+    public static int GetDimen(String name) { return GetResourceIdByName("dimen", name); }
+    public static int GetAnim(String name) { return GetResourceIdByName("anim", name); }
+    public static int GetAnimator(String name) { return GetResourceIdByName("animator", name); }
+    public static int GetMenu(String name) { return GetResourceIdByName("menu", name); }
+    public static int GetRaw(String name) { return GetResourceIdByName("raw", name); }
+    public static int GetStyle(String name) { return GetResourceIdByName("style", name); }
+    public static int GetAttr(String name) { return GetResourceIdByName("attr", name); }
+    public static int GetArray(String name) { return GetResourceIdByName("array", name); }
+    public static int GetPlurals(String name) { return GetResourceIdByName("plurals", name); }
+    public static int GetXml(String name) { return GetResourceIdByName("xml", name); }
+    public static int GetMipmap(String name) { return GetResourceIdByName("mipmap", name); }
+    public static int GetBool(String name) { return GetResourceIdByName("bool", name); }
+    public static int GetInteger(String name) { return GetResourceIdByName("integer", name); }
+    public static int GetFont(String name) { return GetResourceIdByName("font", name); }
 
     public static int GetResourceIdByName(String type, String resourceName)
     {
@@ -341,7 +224,7 @@ public final class ResourceHelper
                         return val;
                 }
             }
-            for (String pref : new String[]{"id", "layout", "drawable", "string", "color", "dimen"})
+            for (String pref : new String[] { "id", "layout", "drawable", "string", "color", "dimen" })
             {
                 if (foundTypes.contains(pref))
                 {
@@ -374,101 +257,6 @@ public final class ResourceHelper
         return 0;
     }
 
-    public static int GetId(String name)
-    {
-        return GetResourceIdByName("id", name);
-    }
-
-    public static int GetDrawable(String name)
-    {
-        return GetResourceIdByName("drawable", name);
-    }
-
-    public static int GetString(String name)
-    {
-        return GetResourceIdByName("string", name);
-    }
-
-    public static int GetLayout(String name)
-    {
-        return GetResourceIdByName("layout", name);
-    }
-
-    public static int GetColor(String name)
-    {
-        return GetResourceIdByName("color", name);
-    }
-
-    public static int GetDimen(String name)
-    {
-        return GetResourceIdByName("dimen", name);
-    }
-
-    public static int GetAnim(String name)
-    {
-        return GetResourceIdByName("anim", name);
-    }
-
-    public static int GetAnimator(String name)
-    {
-        return GetResourceIdByName("animator", name);
-    }
-
-    public static int GetMenu(String name)
-    {
-        return GetResourceIdByName("menu", name);
-    }
-
-    public static int GetRaw(String name)
-    {
-        return GetResourceIdByName("raw", name);
-    }
-
-    public static int GetStyle(String name)
-    {
-        return GetResourceIdByName("style", name);
-    }
-
-    public static int GetAttr(String name)
-    {
-        return GetResourceIdByName("attr", name);
-    }
-
-    public static int GetArray(String name)
-    {
-        return GetResourceIdByName("array", name);
-    }
-
-    public static int GetPlurals(String name)
-    {
-        return GetResourceIdByName("plurals", name);
-    }
-
-    public static int GetXml(String name)
-    {
-        return GetResourceIdByName("xml", name);
-    }
-
-    public static int GetMipmap(String name)
-    {
-        return GetResourceIdByName("mipmap", name);
-    }
-
-    public static int GetBool(String name)
-    {
-        return GetResourceIdByName("bool", name);
-    }
-
-    public static int GetInteger(String name)
-    {
-        return GetResourceIdByName("integer", name);
-    }
-
-    public static int GetFont(String name)
-    {
-        return GetResourceIdByName("font", name);
-    }
-
     public static String GetResourceTypeName(int resId)
     {
         if ((resId >>> 24) != 0x7f)
@@ -484,17 +272,111 @@ public final class ResourceHelper
         return (resId >>> 16) & 0xff;
     }
 
-    public static List<Class<?>> GetResourceClasses()
+    // public static List<Class<?>> GetResourceClasses() { return Collections.unmodifiableList(resourceClasses); }
+    //
+    // public static List<Class<?>> GetResourceClasses(String type)
+    // {
+    //     if (type == null)
+    //         return Collections.emptyList();
+    //     List<Class<?>> list = resourceClassesByType.get(type.toLowerCase(Locale.ROOT));
+    //     return list != null ? Collections.unmodifiableList(list) : Collections.emptyList();
+    // }
+
+    private static void classifyClass(Class<?> clazz)
     {
-        return Collections.unmodifiableList(resourceClasses);
+        Field[] fields = clazz.getDeclaredFields();
+        int detectedTypeByte = -1;
+        for (Field f : fields)
+        {
+            if (f.getType() != int.class || !Modifier.isStatic(f.getModifiers()))
+                continue;
+            f.setAccessible(true);
+            int resId;
+            try
+            {
+                resId = f.getInt(null);
+            }
+            catch (Throwable t)
+            {
+                continue;
+            }
+            if ((resId >>> 24) == 0x7f)
+            {
+                detectedTypeByte = (resId >>> 16) & 0xff;
+                break;
+            }
+        }
+        if (detectedTypeByte == -1)
+            return;
+        String finalTypeName = typeIdToTypeName.get(detectedTypeByte);
+        if (finalTypeName == null)
+        {
+            for (Field f : fields)
+            {
+                String inferred = inferTypeFromName(f.getName());
+                if (inferred != null)
+                {
+                    registerType(detectedTypeByte, inferred);
+                    finalTypeName = inferred;
+                    break;
+                }
+            }
+        }
+        if (finalTypeName == null)
+        {
+            finalTypeName = "type_0x" + Integer.toHexString(detectedTypeByte);
+            registerType(detectedTypeByte, finalTypeName);
+        }
+        resourceClassesByType.computeIfAbsent(finalTypeName, k -> new ArrayList<>()).add(clazz);
+        for (Field f : fields)
+        {
+            if (f.getType() != int.class || !Modifier.isStatic(f.getModifiers()))
+                continue;
+            f.setAccessible(true);
+            int resId;
+            try
+            {
+                resId = f.getInt(null);
+            }
+            catch (Throwable t)
+            {
+                continue;
+            }
+            if ((resId >>> 24) != 0x7f)
+                continue;
+            int fTypeByte = (resId >>> 16) & 0xff;
+            String fTypeName = typeIdToTypeName.get(fTypeByte);
+            if (fTypeName == null)
+                fTypeName = finalTypeName;
+            resourceMapByType.computeIfAbsent(fTypeName, k -> new ConcurrentHashMap<>()).put(f.getName(), resId);
+        }
     }
 
-    public static List<Class<?>> GetResourceClasses(String type)
+    private static String inferTypeFromName(String name)
     {
-        if (type == null)
-            return Collections.emptyList();
-        List<Class<?>> list = resourceClassesByType.get(type.toLowerCase(Locale.ROOT));
-        return list != null ? Collections.unmodifiableList(list) : Collections.emptyList();
+        if (name == null || name.isEmpty())
+            return null;
+        if (name.startsWith("ic_") || name.startsWith("btn_") || name.startsWith("bg_") ||
+            name.startsWith("img_") || name.startsWith("selector_") || name.startsWith("layer_") ||
+            name.startsWith("shape_") || name.startsWith("ripple_") || name.startsWith("vector_"))
+            return "drawable";
+        if (name.startsWith("str_") || name.startsWith("txt_") || name.startsWith("msg_") ||
+            name.startsWith("label_") || name.startsWith("hint_") || name.startsWith("err_"))
+            return "string";
+        if (name.startsWith("layout_") || name.endsWith("_layout") || name.endsWith("_view") ||
+            name.endsWith("_fragment") || name.endsWith("_activity") || name.endsWith("_dialog"))
+            return "layout";
+        if (name.startsWith("color_") || name.startsWith("clr_"))
+            return "color";
+        if (name.startsWith("dimen_") || name.startsWith("dp_") || name.startsWith("sp_"))
+            return "dimen";
+        if (name.startsWith("anim_"))
+            return "anim";
+        if (name.startsWith("menu_"))
+            return "menu";
+        if (name.startsWith("raw_"))
+            return "raw";
+        return null;
     }
 
     private static boolean IsResourceClass(Class<?> clazz)
@@ -539,5 +421,45 @@ public final class ResourceHelper
             intCount++;
         }
         return intCount != 0;
+    }
+
+    private static void registerType(int typeByte, String typeName)
+    {
+        if (typeName == null)
+            return;
+        String lower = typeName.toLowerCase(Locale.ROOT);
+        typeIdToTypeName.put(typeByte, lower);
+        typeNameToTypeId.put(lower, typeByte);
+    }
+
+    private static void initDefaultTypeMappings()
+    {
+        registerType(0x01, "anim");
+        registerType(0x02, "animator");
+        registerType(0x03, "interpolator");
+        registerType(0x04, "attr");
+        registerType(0x05, "bool");
+        registerType(0x06, "color");
+        registerType(0x07, "dimen");
+        registerType(0x08, "drawable");
+        registerType(0x09, "id");
+        registerType(0x0a, "integer");
+        registerType(0x0b, "interpolator");
+        registerType(0x0c, "layout");
+        registerType(0x0d, "menu");
+        registerType(0x0e, "mipmap");
+        registerType(0x0f, "navigation");
+        registerType(0x10, "plurals");
+        registerType(0x11, "raw");
+        registerType(0x12, "string");
+        registerType(0x13, "style");
+        registerType(0x14, "styleable");
+        registerType(0x15, "transition");
+        registerType(0x16, "xml");
+    }
+
+    static
+    {
+        initDefaultTypeMappings();
     }
 }

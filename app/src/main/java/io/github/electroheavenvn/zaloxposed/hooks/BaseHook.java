@@ -12,8 +12,6 @@ import io.github.libxposed.api.XposedModuleInterface;
 
 public abstract class BaseHook
 {
-    private static final HashMap<Executable, ArrayList<Object>> hooks = new HashMap<>();
-
     protected DexKitBridge bridge;
     protected ClassLoader classLoader;
     protected AssetManager assetManager;

@@ -2,8 +2,6 @@ package io.github.electroheavenvn.zaloxposed.utilities;
 
 import android.util.Log;
 
-import java.lang.reflect.Executable;
-
 import io.github.libxposed.api.XposedModule;
 
 public final class Logger

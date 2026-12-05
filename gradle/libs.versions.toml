@@ -1,9 +1,13 @@
 [versions]
-agp = "9.5.2"
-dexkit = "2.3.0"
-smaliDexlib2 = "3.0.10"
+agp = "9.5.3"
+hiddenapibypass = "+"
+xposedapi = "+"
+dexkit = "2.+"
+smaliDexlib2 = "3.+"
 
 [libraries]
+hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
+xposedapi = { module = "io.github.libxposed:api", version.ref = "xposedapi" }
 dexkit = { module = "org.luckypray:dexkit", version.ref = "dexkit" }
 smali-dexlib2 = { module = "com.android.tools.smali:smali-dexlib2", version.ref = "smaliDexlib2" }
 

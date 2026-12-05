@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.AssetManager;
 import android.content.res.Resources;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,12 +16,15 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import org.luckypray.dexkit.DexKitBridge;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 
+import io.github.electroheavenvn.zaloxposed.biribiri.BilibiliTheme;
 import io.github.electroheavenvn.zaloxposed.hooks.*;
+import io.github.electroheavenvn.zaloxposed.hooks.bili.BilibiliThemeHook;
 import io.github.electroheavenvn.zaloxposed.hooks.functional.*;
 import io.github.electroheavenvn.zaloxposed.hooks.functional.minichat.*;
 import io.github.electroheavenvn.zaloxposed.hooks.microg.MicroGHook;
@@ -37,19 +41,28 @@ import io.github.electroheavenvn.zaloxposed.settingsmenu.SettingsMenu;
 import io.github.electroheavenvn.zaloxposed.utilities.*;
 import io.github.libxposed.api.XposedModule;
 
-public class ZaloXposedLoader extends XposedModule
+public class ZaloXposedModule extends XposedModule
 {
     private static DexKitBridge bridge;
     private static final ArrayList<BaseHook> hooks = new ArrayList<>();
     @SuppressLint("StaticFieldLeak")
     private static View customSplash = null;
     private static boolean customSplashShown = false;
+    public static AssetManager assetManager;
 
     static
     {
         hooks.add(new NativeHook());
-        System.loadLibrary("ZaloXposedNative");
-        MorpheConstants.isPatchedByMorphe();    // dummy call to invoke JNI_OnLoad
+        try
+        {
+            System.loadLibrary("ZaloXposedNative");
+            MorpheConstants.isPatchedByMorphe();    // dummy call to invoke JNI_OnLoad
+        }
+        catch (Throwable t)
+        {
+            Log.e(Logger.TAG, t.toString());
+            throw t;
+        }
         loadHooks();
     }
 
@@ -98,11 +111,12 @@ public class ZaloXposedLoader extends XposedModule
         hooks.add(new UnlockZStyleHook());
         hooks.add(new HideFullscreenEffectsHook());
         hooks.add(new DefaultOriginalQualityHook());
+        hooks.add(new BilibiliThemeHook());
     }
 
     @SuppressWarnings("deprecation")
     @SuppressLint({"DiscouragedApi", "SetTextI18n"})
-    private void hookDisplayCustomSplash(ClassLoader classLoader, AssetManager assetManager) throws ClassNotFoundException, NoSuchMethodException
+    private void hookDisplayCustomSplash(ClassLoader classLoader) throws ClassNotFoundException, NoSuchMethodException
     {
         Class<?> clazz = Class.forName("com.zing.zalo.ui.ZaloLauncherActivity", false, classLoader);
         Method onCreate = clazz.getDeclaredMethod("onCreate", Bundle.class);
@@ -190,6 +204,8 @@ public class ZaloXposedLoader extends XposedModule
     {
         if (!param.getPackageName().startsWith("com.zing.zalo"))
             return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            HiddenApiBypass.addHiddenApiExemptions("L");
         long startTime = System.currentTimeMillis();
         Logger.i("Loading ZaloXposed");
         try
@@ -213,10 +229,11 @@ public class ZaloXposedLoader extends XposedModule
         Config.Load();
         try
         {
-            AssetManager assetManager = AssetManager.class.getDeclaredConstructor().newInstance();
+            BilibiliTheme.Init();
+            assetManager = AssetManager.class.getDeclaredConstructor().newInstance();
             Method addAssetPath = AssetManager.class.getMethod("addAssetPath", String.class);
             addAssetPath.invoke(assetManager, getModuleApplicationInfo().sourceDir);
-            hookDisplayCustomSplash(param.getClassLoader(), assetManager);
+            hookDisplayCustomSplash(param.getClassLoader());
             SettingsMenu.Init(bridge, param.getClassLoader());
             BaseJavaHook.setModule(this);
             BaseNativeHook.setModule(this);

@@ -227,7 +227,7 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
             if (chain.getThisObject() instanceof View host)
             {
                 if (hostFrameLayout.isInstance(host) && !(chain.getArg(0) instanceof Callback))
-                    return chain.proceed(new Object[]{new Callback(state(host), (WindowInsetsAnimation.Callback)chain.getArg(0))});
+                    return chain.proceed(new Object[] { new Callback(state(host), (WindowInsetsAnimation.Callback)chain.getArg(0)) });
             }
             return chain.proceed();
         });

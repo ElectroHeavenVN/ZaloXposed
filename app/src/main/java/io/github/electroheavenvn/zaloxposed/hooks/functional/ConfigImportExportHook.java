@@ -60,7 +60,7 @@ public class ConfigImportExportHook extends BaseJavaHook
                 try
                 {
                     String selection = MediaStore.MediaColumns.DISPLAY_NAME + " = ?";
-                    String[] selectionArgs = new String[]{fileName};
+                    String[] selectionArgs = new String[] { fileName };
                     resolver.delete(collection, selection, selectionArgs);
                 }
                 catch (Exception ignored) { }
@@ -133,7 +133,7 @@ public class ConfigImportExportHook extends BaseJavaHook
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("*/*");
-            String[] extraMimeTypes = new String[]{"application/json", "text/*"};
+            String[] extraMimeTypes = new String[] {"application/json", "text/*" };
             intent.putExtra(Intent.EXTRA_MIME_TYPES, extraMimeTypes);
             activity.startActivityForResult(intent, REQUEST_CODE_IMPORT_CONFIG);
         }

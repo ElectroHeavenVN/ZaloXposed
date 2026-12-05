@@ -579,7 +579,7 @@ public class EnableChatHeadHook extends BaseJavaHook
                 DisplayManager dm = (DisplayManager)appCtx.getSystemService(Context.DISPLAY_SERVICE);
                 Display defaultDisplay = dm.getDisplay(Display.DEFAULT_DISPLAY);
                 Context windowContext = appCtx.createWindowContext(defaultDisplay, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null);
-                return chain.proceed(new Object[]{windowContext, chain.getArg(1)});
+                return chain.proceed(new Object[] { windowContext, chain.getArg(1) });
             }
             catch (Exception e) { Logger.e(e); }
             return chain.proceed();
