@@ -43,6 +43,7 @@ import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.ResourceHelper;
 import io.github.electroheavenvn.zaloxposed.utilities.S;
+import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 import io.github.libxposed.api.XposedInterface;
 
 public class AmoledThemeHook extends BaseJavaHook
@@ -102,10 +103,8 @@ public class AmoledThemeHook extends BaseJavaHook
     private static final Map<Integer, Integer> SURFACE_COLOR_VALUES = new HashMap<>();
     private static final WeakHashMap<TypedArray, int[]> styledAttrs = new WeakHashMap<>();
     private static final Map<Integer, Integer> attrColorCache = new HashMap<>();
-    private static Method darkModeMethod;
     private static Method cslGetColors;
     private static Method cslGetStates;
-
     private static final String AMOLED_PREFS = "zalo_xposed_amoled";
     private static final String AMOLED_ENABLED_KEY = "enabled";
     private static final String TOGGLE_TAG = "zalo_xposed_amoled_toggle";
@@ -207,7 +206,7 @@ public class AmoledThemeHook extends BaseJavaHook
 
     private static boolean isAmoledActive()
     {
-        return isAmoledEnabled() && isDark();
+        return isAmoledEnabled() && Utils.GetCurrentTheme() != 0;
     }
 
     private static void ensurePrefs()
@@ -243,19 +242,6 @@ public class AmoledThemeHook extends BaseJavaHook
                 amoledPrefs.edit().putBoolean(AMOLED_ENABLED_KEY, value).apply();
         }
         catch (Throwable ignored) { }
-    }
-
-    private static boolean isDark()
-    {
-        if (darkModeMethod == null)
-            return false;
-        try
-        {
-            Object value = darkModeMethod.invoke(null);
-            return value instanceof Number && ((Number)value).intValue() != 0;
-        }
-        catch (Throwable ignored) { }
-        return false;
     }
 
     private static Integer amoledColor(Resources res, int attrId)
@@ -336,7 +322,7 @@ public class AmoledThemeHook extends BaseJavaHook
         {
             try
             {
-                int current = isDark() ? 1 : 0;
+                int current = (Utils.GetCurrentTheme() != 0) ? 1 : 0;
                 publishEventMethod.invoke(null, themeEventCtor.newInstance(current, current));
             }
             catch (Throwable ignored) { }
@@ -416,15 +402,6 @@ public class AmoledThemeHook extends BaseJavaHook
                 )
             )), classLoader);
         if (themeController == null)
-            return;
-        darkModeMethod = DexKitCache.GetMethod("AmoledTheme_IsDark", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .declaredClass(themeController)
-                .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
-                .returnType("int")
-                .paramCount(0)
-            )), classLoader);
-        if (darkModeMethod == null)
             return;
         refreshThemeMethod = DexKitCache.GetMethod("AmoledTheme_RefreshTheme", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
@@ -555,11 +532,11 @@ public class AmoledThemeHook extends BaseJavaHook
                 return chain.proceed();
             String viewName = chain.getThisObject().getClass().getName();
             if (isNavBarView(viewName))
-                return chain.proceed(new Object[]{ AMOLED_BLACK });
+                return chain.proceed(new Object[] { AMOLED_BLACK });
             Integer mapped = remap((int)chain.getArg(0));
             if (mapped == null)
                 return chain.proceed();
-            return chain.proceed(new Object[]{ mapped });
+            return chain.proceed(new Object[] { mapped });
         });
         doHook(View.class.getMethod("setBackground", Drawable.class), chain ->
         {
@@ -698,7 +675,7 @@ public class AmoledThemeHook extends BaseJavaHook
             Integer mapped = remap((int)chain.getArg(0));
             if (mapped == null)
                 return chain.proceed();
-            return chain.proceed(new Object[]{ mapped });
+            return chain.proceed(new Object[] { mapped });
         }
     }
 }

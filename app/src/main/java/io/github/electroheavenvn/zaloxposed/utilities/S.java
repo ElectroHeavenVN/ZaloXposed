@@ -14,8 +14,6 @@ public final class S
     static
     {
         // Master menu
-        trans.put("backgroundCategoryTitle", new String[] { "Background", "Hình nền" });
-        trans.put("backgroundCategoryDesc", new String[] { "Customize background images", "Tuỳ chỉnh ảnh nền" });
         trans.put("callRingtoneCategoryTitle", new String[] { "Call ringtone", "Nhạc chuông cuộc gọi" });
         trans.put("callRingtoneCategoryDesc", new String[] { "Customize the incoming-call ringtone", "Tuỳ chỉnh nhạc chuông cuộc gọi đến" });
         trans.put("msgAndConverCategoryTitle", new String[] { "Messages & Conversations", "Tin nhắn & Trò chuyện" });
@@ -37,14 +35,6 @@ public final class S
         // Buttons
         trans.put("reloadDexKitCacheBtnTitle", new String[] { "Force reload DexKit cache", "Buộc tải lại bộ nhớ đệm DexKit" });
         trans.put("restartAppBtnTitle", new String[] { "Restart app", "Khởi động lại ứng dụng" });
-
-		// Custom background
-		trans.put("backgroundImagesSubCategoryTitle", new String[] { "Background images", "Ảnh nền" });
-        trans.put("customBackgroundTitle", new String[] { "Custom background", "Hình nền tuỳ chỉnh" });
-        trans.put("addBackgroundImagesTitle", new String[] { "Add background images", "Thêm ảnh nền" });
-        trans.put("addBackgroundImagesDesc", new String[] { "Pick one or more images to randomize", "Chọn một hoặc nhiều ảnh để dùng ngẫu nhiên" });
-        trans.put("clearBackgroundImagesTitle", new String[] { "Clear custom background images", "Xoá ảnh nền tuỳ chỉnh" });
-        trans.put("clearBackgroundImagesDesc", new String[] { "Remove all added images", "Xoá tất cả ảnh đã thêm" });
         
 		// Custom call ringtone
 		trans.put("callRingtoneSubCategoryTitle", new String[] { "Incoming-call sounds", "Âm thanh cuộc gọi đến" });
@@ -118,6 +108,18 @@ public final class S
         trans.put("hideNewsfeedTabTitle", new String[] { "Hide Newsfeed tab", "Ẩn tab Tường Nhà" });
         trans.put("showGroupsTabTitle", new String[] { "Show Groups tab", "Hiện tab Nhóm" });
         trans.put("showMoreTabTitle", new String[] { "Show More tab", "Hiện tab Thêm" });
+
+        trans.put("backgroundImagesSubCategoryTitle", new String[] { "Background images", "Ảnh nền" });
+        trans.put("customBackgroundTitle", new String[] { "Custom background", "Hình nền tuỳ chỉnh" });
+        trans.put("customBackgroundDesc", new String[] { "Only available when custom themes are disabled", "Không khả dụng khi chủ đề tuỳ chỉnh được bật" });
+        trans.put("addBackgroundImagesTitle", new String[] { "Add background images", "Thêm ảnh nền" });
+        trans.put("addBackgroundImagesDesc", new String[] { "Pick one or more images to randomize", "Chọn một hoặc nhiều ảnh để dùng ngẫu nhiên" });
+        trans.put("clearBackgroundImagesTitle", new String[] { "Clear custom background images", "Xoá ảnh nền tuỳ chỉnh" });
+        trans.put("clearBackgroundImagesDesc", new String[] { "Remove all added images", "Xoá tất cả ảnh đã thêm" });
+
+        trans.put("bilibiliThemeSubCategoryTitle", new String[] { "Custom themes", "Chủ đề tuỳ chỉnh" });
+        trans.put("selectBilibiliThemeTitle", new String[] { "Select custom themes", "Chọn chủ đề tuỳ chỉnh" });
+        trans.put("selectBilibiliThemeDesc", new String[] { "Select a custom theme. Takes effect after restarting the app", "Chọn một chủ đề tuỳ chỉnh. Có hiệu lực sau khi khởi động lại ứng dụng" });
 
         // Profile
         trans.put("profileSubCategoryTitle", new String[] { "Profile", "Hồ sơ" });
@@ -193,6 +195,28 @@ public final class S
         trans.put("ringtoneFilesFailed", new String[] { "No valid audio file selected", "Không có tệp âm thanh hợp lệ nào được chọn" });
         trans.put("ringtoneFileCount", new String[] { "Saved %d ringtone files", "Đã lưu %d tệp nhạc chuông" });
         trans.put("ringtoneFileCountEmpty", new String[] { "Saved 0 ringtone files", "Đã lưu 0 tệp nhạc chuông" });
+        trans.put("profile", new String[] { "Profile", "Hồ sơ" });
+        trans.put("friend", new String[] { "Friend", "Bạn bè" });
+        trans.put("friends", new String[] { "Friends", "Bạn bè" });
+        trans.put("group", new String[] { "Group", "Nhóm" });
+        trans.put("groups", new String[] { "Groups", "Nhóm" });
+
+        trans.put("noCustomTheme", new String[] { "Don't use custom theme", "Không sử dụng chủ đề tuỳ chỉnh" });
+        trans.put("bilibiliTheme_BlueArchive", new String[] { "蔚蓝档案 - Blue Archive" });
+        trans.put("bilibiliTheme_BlueArchiveAutumnStarHoshino", new String[] { "秋星曜野 - Blue Archive: Autumn Stars Light The Wilds", "秋星曜野 - Blue Archive: Thu Tinh Diệu Dã" });
+        trans.put("bilibiliTheme_SnowMiku", new String[] { "雪未来 - Snow Miku" });
+        trans.put("bilibiliTheme_GotoubunNoHanayomeS2", new String[] { "3年1班 - The Quintessential Quintuplets S2", "3年1班 - Nhà có 5 nàng dâu S2" });
+        trans.put("bilibiliTheme_GenshinImpact", new String[] { "原神 - Genshin Impact" });
+        trans.put("bilibiliTheme_NONAND", new String[] { "不/存在的你，和我 - The NOexistenceN of you AND me" });
+        trans.put("bilibiliTheme_TouhouMystiaIzakaya", new String[] { "东方夜雀食堂 - Touhou Mystia's Izakaya" });
+        trans.put("bilibiliTheme_ConanBlackOrganization", new String[] { "名侦探柯南·黑暗组织 - Detective Conan: The Black Organization", "名侦探柯南·黑暗组织 - Thám tử lừng danh Conan: Tổ Chức Áo Đen" });
+        trans.put("bilibiliTheme_HonkaiStarRail", new String[] { "崩坏：星穹铁道 - Honkai: Star Rail" });
+        trans.put("bilibiliTheme_TonikakuKawaii", new String[] { "总之就是非常可爱 - Tonikaku Kawaii" });
+        trans.put("bilibiliTheme_ConanPoker", new String[] { "扑克谜案 - Detective Conan: The Poker Mystery", "扑克谜案 - Thám tử lừng danh Conan: Bí ẩn Poker" });
+        trans.put("bilibiliTheme_StellaSora", new String[] { "星塔旅人 - Stella Sora" });
+        trans.put("bilibiliTheme_ConanClassic", new String[] { "柯南经典系列 - Detective Conan: The Classic Series", "柯南经典系列 - Thám tử lừng danh Conan: Series Kinh điển" });
+        trans.put("bilibiliTheme_ArknightsGatheringLights", new String[] { "野趣拾光 - Arknights: Gathering Light in the Wild", "野趣拾光 - Arknights: Nhặt nắng đồng hoang" });
+        trans.put("bilibiliTheme_WuWaIntertwinedStars", new String[] { "鸣潮群星交错集 - Wuthering Waves: Collection of Intertwined Stars", "鸣潮群星交错集 - Wuthering Waves: Hợp tuyển Muôn Sao Giao Hội" });
     }
 
     public static String tr(String key)

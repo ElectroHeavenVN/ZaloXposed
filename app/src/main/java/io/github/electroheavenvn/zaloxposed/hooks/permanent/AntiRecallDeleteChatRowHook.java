@@ -1,8 +1,6 @@
 package io.github.electroheavenvn.zaloxposed.hooks.permanent;
 
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -21,10 +19,10 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
 import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
+import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 
 public class AntiRecallDeleteChatRowHook extends BaseJavaHook
 {
@@ -78,7 +76,7 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
                     .returnType("boolean")
                     .paramCount(0)
                     .addUsingNumber(36)
-                    //261101901 has another method with larger body
+                    // 261101901 has another method with larger body
                     .not(MethodMatcher.create()
                         .addUsingString("recommened.calltime", StringMatchType.Equals)
                         .addUsingString("recommened.misscall", StringMatchType.Equals)
@@ -147,9 +145,7 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
                 }
             }
             else
-            {
                 quote = quoteField.get(msg);
-            }
             if (quote == null)
                 return chain.proceed();
             if (quoteDisplayNameField == null || quoteAttrField == null)
@@ -160,7 +156,7 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
                     Class<?> type = f.getType();
                     if (type.isPrimitive() || !String.class.equals(type))
                         continue;
-                    String value = (String) f.get(quote);
+                    String value = (String)f.get(quote);
                     if (value == null)
                         continue;
                     if (value.equals("ZaloXposed by ElectroHeavenVN") || value.equals("ZaloMorphe by ElectroHeavenVN"))
@@ -168,7 +164,7 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
                         quoteDisplayNameField = f;
                         count++;
                         continue;
-                    } 
+                    }
                     if (value.endsWith(",\"generatedBy\":\"AntiRecallDeleteHook\"}"))
                     {
                         try
@@ -199,16 +195,8 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
             int right = (int)chain.getArg(3);
             int bottom = (int)chain.getArg(4);
             RectF rect = new RectF(left, top, right, bottom);
-            int w = right - left;
-            int h = bottom - top;
-            Bitmap bmp = Bitmap.createBitmap(Math.max(w, 1), Math.max(h, 1), Bitmap.Config.ARGB_8888);
-            Canvas fakeCanvas = new Canvas(bmp);
-            fakeCanvas.translate(-left, -top);
-            Object result = chain.proceed(new Object[]{fakeCanvas, left, top, right, bottom});
-            int sampleColor = bmp.getPixel(w / 4, h / 4);
-            bmp.recycle();
-            double lum = (0.299 * Color.red(sampleColor) + 0.587 * Color.green(sampleColor) + 0.114 * Color.blue(sampleColor)) / 255.0;
-            boolean darkTheme = lum < 0.5;
+            Object result = chain.proceed(new Object[] { new Canvas(), left, top, right, bottom });
+            boolean darkTheme = Utils.GetCurrentTheme() != 0;
             Paint fill = new Paint();
             fill.setStyle(Paint.Style.FILL);
             fill.setColor(isRecall ? (darkTheme ? 0xB0403800 : 0xDDFFFFDD) : (darkTheme ? 0xB0400000 : 0xDDFFDDDD));
@@ -219,7 +207,7 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
             paint.setStrokeWidth(4f);
             paint.setColor(isRecall ? 0xFFFBC02D : 0xFFE53935);
             paint.setAntiAlias(true);
-            paint.setPathEffect(new DashPathEffect(new float[]{20f, 12f}, 0f));
+            paint.setPathEffect(new DashPathEffect(new float[] { 20f, 12f }, 0f));
             canvas.drawRoundRect(rect, 24f, 24f, paint);
             return result;
         });

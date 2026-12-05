@@ -18,7 +18,7 @@ public class DisableDohHook extends BaseJavaHook
             // String dohUrl = (String) chain.getArg(0);
             // Logger.i("nativeSetDohUrl called with: " + dohUrl);
             return null;
-            // return chain.proceed(new Object[]{"https://dns.adguard-dns.com/dns-query"});
+            // return chain.proceed(new Object[] { "https://dns.adguard-dns.com/dns-query" });
             // return chain.proceed();
         });
     }

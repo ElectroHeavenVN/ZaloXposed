@@ -208,7 +208,7 @@ public class MicroGHook extends BaseJavaHook
             try
             {
                 Logger.d("Requesting GET_ACCOUNTS perm to query microG accounts (" + attempt + ")");
-                target.requestPermissions(new String[]{ MicroGUtils.ACCOUNTS_PERMISSION }, REQUEST_ACCOUNTS_PERMISSION);
+                target.requestPermissions(new String[] { MicroGUtils.ACCOUNTS_PERMISSION }, REQUEST_ACCOUNTS_PERMISSION);
                 MAIN.postDelayed(() -> requestingAccountsPerm = false, 10000L);
             }
             catch (Throwable t)

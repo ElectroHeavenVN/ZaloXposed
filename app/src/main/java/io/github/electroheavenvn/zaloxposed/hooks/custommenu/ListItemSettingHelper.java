@@ -60,7 +60,7 @@ public final class ListItemSettingHelper
             if (!m.getName().equals("setCheckedChangeListener") || m.getParameterTypes().length != 1)
                 continue;
             Class<?> listenerInterface = m.getParameterTypes()[0];
-            Object proxy = Proxy.newProxyInstance(listenerInterface.getClassLoader(), new Class<?>[]{listenerInterface}, (proxyObj, method, args) ->
+            Object proxy = Proxy.newProxyInstance(listenerInterface.getClassLoader(), new Class<?>[] { listenerInterface }, (proxyObj, method, args) ->
             {
                 if (args == null)
                     return null;

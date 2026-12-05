@@ -7,9 +7,9 @@ import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.widget.ImageView;
 
+import io.github.electroheavenvn.zaloxposed.ZaloXposedModule;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.ResourceHelper;
-import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 
 import java.lang.reflect.Method;
 import java.util.HashMap;
@@ -24,7 +24,6 @@ public class ResourceHook extends BaseJavaHook
     private static final Map<Integer, Integer> sFallbackIds = new HashMap<>();
     private static final Map<Integer, String> sFallbackNames = new HashMap<>();
     private static Resources sModResources = null;
-    private static AssetManager sAssetManager = null;
     private static boolean sInstalled = false;
 
     public static void map(int customId, String moduleDrawableName, int fallbackId)
@@ -110,7 +109,6 @@ public class ResourceHook extends BaseJavaHook
         if (sInstalled)
             return;
         sInstalled = true;
-        sAssetManager = assetManager;
         hookImageView();
         hookResources();
         hookResourcesImpl();
@@ -355,7 +353,7 @@ public class ResourceHook extends BaseJavaHook
     private static synchronized Resources getModResources(Resources zaloRes)
     {
         if (sModResources == null)
-            sModResources = new Resources(sAssetManager, zaloRes.getDisplayMetrics(), zaloRes.getConfiguration());
+            sModResources = new Resources(ZaloXposedModule.assetManager, zaloRes.getDisplayMetrics(), zaloRes.getConfiguration());
         return sModResources;
     }
 

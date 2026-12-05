@@ -41,10 +41,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import io.github.electroheavenvn.zaloxposed.MorpheConstants;
-import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
-import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
-
 public final class Utils
 {
     private Utils() { }
@@ -54,12 +50,14 @@ public final class Utils
     private static String externalFilesDir = "";
     private static String packageName = "";
     private static String appDataDir = "";
+    private static String apkDir = "";
     private static Class<?> cfgClass;
     private static Method getCurrentUserInfoMethod;
     private static MultiDexContainer<? extends DexBackedDexFile> dexContainer;
     private static final List<DexBackedDexFile> cachedDexFiles = new ArrayList<>();
     private static final Map<String, ClassDef> classDefCache = new ConcurrentHashMap<>();
     private static Method getIsVietnameseMethod;
+    private static Method getCurrentThemeMethod;
     private static int appVersionCode = 0;
 
     static
@@ -75,16 +73,54 @@ public final class Utils
         PRIMITIVE_MAP.put(void.class, "V");
     }
 
+    public static Class<?> GetConfigClass() { return cfgClass; }
+    public static ClassLoader GetClassLoader() { return sClassLoader; }
+    public static String GetAppDataDir() { return appDataDir; }
+    public static int GetAppVersionCode() { return appVersionCode; }
+
     public static void Init(ApplicationInfo appInfo, ClassLoader classLoader, DexKitBridge bridge) throws Exception
     {
         sClassLoader = classLoader;
         packageName = appInfo.packageName;
         appDataDir = appInfo.dataDir;
+        apkDir = appInfo.sourceDir;
         Class<?> buildConfig = Class.forName("com.zing.zalo.BuildConfig", false, classLoader);
         Field versionCodeField = buildConfig.getDeclaredField("VERSION_CODE");
         appVersionCode = versionCodeField.getInt(null);
-        File apkFile = new File(appInfo.sourceDir);
-        dexContainer = DexFileFactory.loadDexContainer(apkFile, Opcodes.getDefault());
+        getIsVietnameseMethod = DexKitCache.GetMethod("Utils_Config_GetIsVietnamese", () -> bridge.findMethod(FindMethod.create()
+            .matcher(MethodMatcher.create()
+                .modifiers(Modifier.PUBLIC | Modifier.STATIC)
+                .paramCount(0)
+                .returnType("boolean")
+                .addUsingString("vi", StringMatchType.Equals)
+                .declaredClass(ClassMatcher.create()
+                    .modifiers(Modifier.PUBLIC | Modifier.ABSTRACT)
+                    .addUsingString("com.zing.zalo.ACTION_EXIT", StringMatchType.Equals)
+                    .addUsingString("vi", StringMatchType.Equals)
+                    .addUsingString("@vi", StringMatchType.Equals)
+                    .addUsingString("en", StringMatchType.Equals)
+                    .addUsingString("@en", StringMatchType.Equals)
+                )
+            )), classLoader);
+        getCurrentThemeMethod = DexKitCache.GetMethod("Utils_Theme_GetCurrentTheme", () -> bridge.findMethod(FindMethod.create()
+            .matcher(MethodMatcher.create()
+                .declaredClass(ClassMatcher.create()
+                    .modifiers(Modifier.PUBLIC | Modifier.ABSTRACT)
+                    .addUsingString("SAVE_SETTING_THEME_SELECTED_POSITION", StringMatchType.Equals)
+                    .addMethod(MethodMatcher.create()
+                        .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
+                        .returnType("void")
+                        .paramCount(4)
+                        .paramTypes(int.class, int.class, ArrayList.class, boolean.class)
+                        .addUsingField("Landroid/os/Build$VERSION;->SDK_INT:I")
+                        .addUsingField("Landroid/content/res/Configuration;->uiMode:I")
+                        .addInvoke("Lcom/zing/zalocore/CoreUtility;->getAppContext()Landroid/content/Context;")
+                        .addInvoke("Landroid/content/Context;->getResources()Landroid/content/res/Resources;")
+                    ))
+                .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
+                .returnType("int")
+                .paramCount(0)
+            )), classLoader);
         cfgClass = DexKitCache.GetClass("Utils_Config", () -> bridge.findClass(FindClass.create()
             .matcher(ClassMatcher.create()
                 .addUsingString("VERIFY_ACCOUNT_WITH_IDENTIFY_CARD_%s", StringMatchType.Equals)
@@ -104,31 +140,6 @@ public final class Utils
                 .returnType("java.lang.String")
                 .addUsingString("UserInfo", StringMatchType.Equals)
             )), classLoader);
-            getIsVietnameseMethod = DexKitCache.GetMethod("Utils_Config_GetIsVietnamese", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .modifiers(Modifier.PUBLIC | Modifier.STATIC)
-                .paramCount(0)
-                .returnType("boolean")
-                .addUsingString("vi", StringMatchType.Equals)
-                .declaredClass(ClassMatcher.create()
-                    .modifiers(Modifier.PUBLIC | Modifier.ABSTRACT)
-                    .addUsingString("com.zing.zalo.ACTION_EXIT", StringMatchType.Equals)
-                    .addUsingString("vi", StringMatchType.Equals)
-                    .addUsingString("@vi", StringMatchType.Equals)
-                    .addUsingString("en", StringMatchType.Equals)
-                    .addUsingString("@en", StringMatchType.Equals)
-                )
-            )), classLoader);
-    }
-
-    public static Class<?> GetConfigClass()
-    {
-        return cfgClass;
-    }
-
-    public static ClassLoader GetClassLoader()
-    {
-        return sClassLoader;
     }
 
     public static String GetStackTrace()
@@ -282,43 +293,6 @@ public final class Utils
         return null;
     }
 
-    private static synchronized List<DexBackedDexFile> getDexFiles() throws IOException
-    {
-        if (cachedDexFiles.isEmpty() && dexContainer != null)
-        {
-            for (String entryName : dexContainer.getDexEntryNames())
-            {
-                if (!entryName.endsWith(".dex"))
-                    continue;
-                var entry = dexContainer.getEntry(entryName);
-                if (entry != null)
-                    cachedDexFiles.add(entry.getDexFile());
-            }
-        }
-        return cachedDexFiles;
-    }
-
-    private static ClassDef findClassDef(Class<?> clazz) throws IOException
-    {
-        if (clazz == null)
-            return null;
-        String descriptor = GetDescriptor(clazz);
-        ClassDef cached = classDefCache.get(descriptor);
-        if (cached != null)
-            return cached;
-        for (DexBackedDexFile dexFile : getDexFiles())
-        {
-            for (ClassDef classDef : dexFile.getClasses())
-            {
-                if (!descriptor.equals(classDef.getType()))
-                    continue;
-                classDefCache.put(descriptor, classDef);
-                return classDef;
-            }
-        }
-        return null;
-    }
-
     /**
      * @deprecated Please refrain from disassembling methods if possible, especially in the initialization phase, as it may cause performance issues.
      */
@@ -444,30 +418,20 @@ public final class Utils
         return descriptor.replace('/', '.');
     }
 
-    public static String GetAppDataDir()
-    {
-        return appDataDir;
-    }
-
     public static String GetExternalFilesDir()
     {
-        if (TextUtils.isEmpty(externalFilesDir))
+        if (!TextUtils.isEmpty(externalFilesDir))
+            return externalFilesDir;
+        try
         {
-            try
-            {
-                if (TextUtils.isEmpty(packageName))
-                    return "";
-                String path = "/storage/emulated/0/Android/data/" + packageName + "/files";
-                File dir = new File(path);
-                if (dir.exists() || dir.mkdirs())
-                    externalFilesDir = dir.getAbsolutePath();
-            }
-            catch (Exception e)
-            {
-                Logger.e("[" + MorpheConstants.getModuleName() + "] Cannot get externalFilesDir:");
-                Logger.e(e);
-            }
+            if (TextUtils.isEmpty(packageName))
+                return "";
+            String path = "/storage/emulated/0/Android/data/" + packageName + "/files";
+            File dir = new File(path);
+            if (dir.exists() || dir.mkdirs())
+                externalFilesDir = dir.getAbsolutePath();
         }
+        catch (Exception e) { Logger.e(e); }
         return externalFilesDir;
     }
 
@@ -538,19 +502,21 @@ public final class Utils
         return true;
     }
 
-    public static int GetAppVersionCode()
-    {
-        return appVersionCode;
-    }
-
     public static void RestartApp(Context context)
     {
         try
         {
-            BaseJavaHook.unhook(Intent.class.getMethod("setPackage", String.class));
+            // if (!BaseJavaHook.unhook(Intent.class.getMethod("setPackage", String.class)))
+            // {
+            //     Runtime.getRuntime().exit(0);
+            //     return;
+            // }
             Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
             if (intent == null)
+            {
+                Runtime.getRuntime().exit(0);
                 return;
+            }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             context.startActivity(intent);
             if (Activity.class.isAssignableFrom(context.getClass()))
@@ -560,7 +526,89 @@ public final class Utils
         new Handler(Looper.getMainLooper()).postDelayed(() -> Runtime.getRuntime().exit(0), 0);
     }
 
-    public static final class DialogInterfaceOnClickListener implements DialogInterface.OnClickListener
+    public static int GetCurrentTheme()
+    {
+        if (getCurrentThemeMethod == null)
+            return -1;
+        try
+        {
+            Object value = getCurrentThemeMethod.invoke(null);
+            if (value instanceof Number number)
+                return number.intValue();
+        }
+        catch (Throwable ignored) { }
+        return -1;
+    }
+
+    public static View FindViewByClassName(View root, String className)
+    {
+        if (root == null)
+            return null;
+        if (className.equals(root.getClass().getName()))
+            return root;
+        if (!(root instanceof ViewGroup group))
+            return null;
+        for (int i = 0; i < group.getChildCount(); i++)
+        {
+            View found = FindViewByClassName(group.getChildAt(i), className);
+            if (found != null)
+                return found;
+        }
+        return null;
+    }
+
+    private static synchronized List<DexBackedDexFile> getDexFiles() throws IOException
+    {
+        if (!cachedDexFiles.isEmpty())
+            return cachedDexFiles;
+        loadDexContainer();
+        if (dexContainer == null)
+            return cachedDexFiles;
+        for (String entryName : dexContainer.getDexEntryNames())
+        {
+            if (!entryName.endsWith(".dex"))
+                continue;
+            var entry = dexContainer.getEntry(entryName);
+            if (entry != null)
+                cachedDexFiles.add(entry.getDexFile());
+        }
+        return cachedDexFiles;
+    }
+
+    private static ClassDef findClassDef(Class<?> clazz) throws IOException
+    {
+        if (clazz == null)
+            return null;
+        String descriptor = GetDescriptor(clazz);
+        ClassDef cached = classDefCache.get(descriptor);
+        if (cached != null)
+            return cached;
+        for (DexBackedDexFile dexFile : getDexFiles())
+        {
+            for (ClassDef classDef : dexFile.getClasses())
+            {
+                if (!descriptor.equals(classDef.getType()))
+                    continue;
+                classDefCache.put(descriptor, classDef);
+                return classDef;
+            }
+        }
+        return null;
+    }
+
+    private static void loadDexContainer()
+    {
+        if (dexContainer != null)
+            return;
+        File apkFile = new File(apkDir);
+        try
+        {
+            dexContainer = DexFileFactory.loadDexContainer(apkFile, Opcodes.getDefault());
+        }
+        catch (IOException e) { Logger.e(e); }
+    }
+
+    private static final class DialogInterfaceOnClickListener implements DialogInterface.OnClickListener
     {
         private Context context;
         private String url;

@@ -1,6 +1,7 @@
 package io.github.electroheavenvn.zaloxposed.settingsmenu;
 
 import android.os.Build;
+import android.text.TextUtils;
 
 import org.luckypray.dexkit.DexKitBridge;
 
@@ -54,20 +55,6 @@ public final class SettingsMenu
         for (var variant : MicroGVariant.availableVariants)
             selections.add(new ListSelectionSettingFeature.Selection(variant.displayName, variant.id));
 
-        settingItems.add(new SettingCategory("backgroundCategoryTitle", "backgroundCategoryDesc", List.of(
-            new SettingSubCategory("backgroundImagesSubCategoryTitle", List.of(
-                new SwitchSettingFeature("customBackgroundTitle", "", Config.KEY_ENABLE_BACKGROUND),
-                new OptionSettingFeature("addBackgroundImagesTitle", "addBackgroundImagesDesc", (item, context) ->
-                    CustomBackgroundHook.PickImages(context)),
-                new OptionSettingFeature("clearBackgroundImagesTitle", "clearBackgroundImagesDesc", (item, context) ->
-                    CustomBackgroundHook.ClearImages(context)),
-                new TextLabel(() ->
-                {
-                    int count = CustomBackgroundHook.getCustomImageCount();
-                    return count == 0 ? S.tr("bgImageCountEmpty") : S.tr("bgImageCount", count);
-                }, true)
-            ))
-        )));
         settingItems.add(new SettingCategory("callRingtoneCategoryTitle", "callRingtoneCategoryDesc", List.of(
             new SettingSubCategory("callRingtoneSubCategoryTitle", List.of(
                 new SwitchSettingFeature("customRingtoneTitle", "customRingtoneDesc", Config.KEY_ENABLE_CUSTOM_RINGTONE),
@@ -139,6 +126,18 @@ public final class SettingsMenu
                 new SwitchSettingFeature("hideNewsfeedTabTitle", "", Config.KEY_HIDE_NEWS_FEED_TAB),
                 new SwitchSettingFeature("showGroupsTabTitle", "", Config.KEY_SHOW_GROUPS_TAB),
                 new SwitchSettingFeature("showMoreTabTitle", "", Config.KEY_SHOW_MORE_TAB)
+            )),
+            new SettingSubCategory("backgroundImagesSubCategoryTitle", List.of(
+                new SwitchSettingFeature("customBackgroundTitle", "customBackgroundDesc", Config.KEY_ENABLE_BACKGROUND).setEnabled(TextUtils.isEmpty(Config.getSelectedBilibiliThemeID())),
+                new OptionSettingFeature("addBackgroundImagesTitle", "addBackgroundImagesDesc", (item, context) ->
+                    CustomBackgroundHook.PickImages(context)),
+                new OptionSettingFeature("clearBackgroundImagesTitle", "clearBackgroundImagesDesc", (item, context) ->
+                    CustomBackgroundHook.ClearImages(context)),
+                new TextLabel(() ->
+                {
+                    int count = CustomBackgroundHook.getCustomImageCount();
+                    return count == 0 ? S.tr("bgImageCountEmpty") : S.tr("bgImageCount", count);
+                }, true)
             ))
         )));
         settingItems.add(new SettingCategory("profileCategoryTitle", "profileCategoryDesc", List.of(
