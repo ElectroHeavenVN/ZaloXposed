@@ -205,7 +205,7 @@ public final class S
         trans.put("bilibiliTheme_BlueArchive", new String[] { "蔚蓝档案 - Blue Archive" });
         trans.put("bilibiliTheme_BlueArchiveAutumnStarHoshino", new String[] { "秋星曜野 - Blue Archive: Autumn Stars Light The Wilds", "秋星曜野 - Blue Archive: Thu Tinh Diệu Dã" });
         trans.put("bilibiliTheme_SnowMiku", new String[] { "雪未来 - Snow Miku" });
-        trans.put("bilibiliTheme_GotoubunNoHanayomeS2", new String[] { "3年1班 - The Quintessential Quintuplets S2", "3年1班 - Nhà có 5 nàng dâu S2" });
+        trans.put("bilibiliTheme_5tobunS2", new String[] { "3年1班 - The Quintessential Quintuplets S2", "3年1班 - Nhà có 5 nàng dâu S2" });
         trans.put("bilibiliTheme_GenshinImpact", new String[] { "原神 - Genshin Impact" });
         trans.put("bilibiliTheme_NONAND", new String[] { "不/存在的你，和我 - The NOexistenceN of you AND me" });
         trans.put("bilibiliTheme_TouhouMystiaIzakaya", new String[] { "东方夜雀食堂 - Touhou Mystia's Izakaya" });
