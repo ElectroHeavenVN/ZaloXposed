@@ -25,7 +25,7 @@ Join our **[Discord server](https://discord.gg/33cqtZU7Ux)** to discuss about Za
 > Using this module may **violate [Zalo's Terms of Service](https://zalo.vn/dieukhoan/).** Use at your own risk. The author is not responsible for any account bans or other consequences.
 
 ## Download
-Visit the **[Latest](https://github.com/ElectroHeavenVN/ZaloXposed/releases/latest) / [Nightly](https://github.com/ElectroHeavenVN/ZaloXposed/releases/tag/nightly) Releases page** to download ZaloXposed.
+Visit the **[Latest](https://github.com/ElectroHeavenVN/ZaloXposed/releases/latest) / [Nightly](https://github.com/ElectroHeavenVN/ZaloXposed/releases/tag/nightly) Releases page (Root)** to download ZaloXposed, or **[add patch sources to Morphe](https://morphe.software/add-source?github=ElectroHeavenVN/morphe-patches)** to patch Zalo and use ZaloXposed on non-rooted devices.
 
 ## Features
 

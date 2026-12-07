@@ -27,7 +27,7 @@ Tham gia **[Server Discord](https://discord.gg/33cqtZU7Ux)** của chúng tôi �
 > Việc sử dụng module này có thể **vi phạm [Điều khoản Dịch vụ của Zalo](https://zalo.vn/dieukhoan/)**. Bạn tự chịu rủi ro khi sử dụng. Tác giả không chịu trách nhiệm cho bất kỳ trường hợp khoá tài khoản nào hoặc các hậu quả khác.
 
 ## Tải xuống
-Vào trang **[phát hành mới nhất](https://github.com/ElectroHeavenVN/ZaloXposed/releases/latest) / [phát hành trước](https://github.com/ElectroHeavenVN/ZaloXposed/releases/tag/nightly)** để tải ZaloXposed.
+Vào trang **[phát hành mới nhất](https://github.com/ElectroHeavenVN/ZaloXposed/releases/latest) / [phát hành trước](https://github.com/ElectroHeavenVN/ZaloXposed/releases/tag/nightly) (Root)** để tải ZaloXposed, hoặc **[thêm nguồn vá vào Morphe](https://morphe.software/add-source?github=ElectroHeavenVN/morphe-patches)** để vá Zalo và dùng ZaloXposed trên thiết bị chưa root.
 
 ## Chức năng
 

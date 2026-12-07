@@ -37,18 +37,38 @@ jobs:
 
       - name: Download native libraries
         env:
-          GH_TOKEN: ${{ secrets.ZALOXPOSEDNATIVE_REPO_TOKEN }}
+          PRIVATE_GH_TOKEN: ${{ secrets.ZALOXPOSEDNATIVE_REPO_TOKEN }}
+          PUBLIC_GH_TOKEN: ${{ github.token }}
         run: |
-          ASSET_URL="$(gh api \
-            repos/ElectroHeavenVN/ZaloXposedNative/releases/tags/lib \
-            --jq '.assets[] | select(.name == "Output.zip") | .url')"
-          if [ -z "$ASSET_URL" ]; then
-            echo "Output.zip not found in release tag lib" >&2
-            exit 1
+          set -euo pipefail
+
+          PRIVATE_ASSET_URL=""
+          if [ -n "${PRIVATE_GH_TOKEN:-}" ]; then
+            PRIVATE_ASSET_URL="$(GH_TOKEN="$PRIVATE_GH_TOKEN" gh api \
+              repos/ElectroHeavenVN/ZaloXposedNative/releases/tags/lib \
+              --jq '.assets[] | select(.name == "Output.zip") | .url' 2>/dev/null || true)"
           fi
-          gh api "$ASSET_URL" \
-            --header 'Accept: application/octet-stream' \
-            > "$RUNNER_TEMP/Output.zip"
+
+          if [ -n "$PRIVATE_ASSET_URL" ]; then
+            echo "Using native libraries from the private repository."
+            GH_TOKEN="$PRIVATE_GH_TOKEN" gh api "$PRIVATE_ASSET_URL" \
+              --header 'Accept: application/octet-stream' \
+              > "$RUNNER_TEMP/Output.zip"
+          else
+            echo "Private native-library source unavailable. Falling back to public native-lib release."
+            PUBLIC_ASSET_URL="$(GH_TOKEN="$PUBLIC_GH_TOKEN" gh api \
+              repos/ElectroHeavenVN/ZaloXposed/releases/tags/native-lib \
+              --jq '.assets[] | select(.name == "Nightly.zip") | .url' 2>/dev/null || true)"
+            if [ -z "$PUBLIC_ASSET_URL" ]; then
+              echo "Nightly.zip not found in public native-lib release" >&2
+              exit 1
+            fi
+
+            GH_TOKEN="$PUBLIC_GH_TOKEN" gh api "$PUBLIC_ASSET_URL" \
+              --header 'Accept: application/octet-stream' \
+              > "$RUNNER_TEMP/Output.zip"
+          fi
+
           unzip -q -o "$RUNNER_TEMP/Output.zip" -d ZaloXposedNative
 
       - name: Set up JDK 17
@@ -104,6 +124,26 @@ jobs:
           for apk in "${apks[@]}"; do
             cp "$apk" "release/ZaloXposed-${apk##*/}"
           done
+
+      - name: Publish native libraries to native-lib release
+        if: ${{ github.repository == 'ElectroHeavenVN/ZaloXposed' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if ! gh release view native-lib --repo ElectroHeavenVN/ZaloXposed >/dev/null 2>&1; then
+            gh release create native-lib \
+              --repo ElectroHeavenVN/ZaloXposed \
+              --target "$GITHUB_SHA" \
+              --title "Native libraries" \
+              --notes "This release contains the native library (libZaloXposedNative.so) for development purpose. Extract the zip file in the ZaloXposedNative directory, created at the root of the project." \
+              --prerelease
+          fi
+
+          gh release upload native-lib "$RUNNER_TEMP/Output.zip#Nightly.zip" \
+            --repo ElectroHeavenVN/ZaloXposed \
+            --clobber
 
       - name: Recreate nightly tag
         run: |
