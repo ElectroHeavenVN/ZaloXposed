@@ -127,6 +127,28 @@ public final class SettingsMenu
                 new SwitchSettingFeature("showGroupsTabTitle", "", Config.KEY_SHOW_GROUPS_TAB),
                 new SwitchSettingFeature("showMoreTabTitle", "", Config.KEY_SHOW_MORE_TAB)
             )),
+            new SettingSubCategory("bilibiliThemeSubCategoryTitle", List.of(
+                new ListSelectionSettingFeature("selectBilibiliThemeTitle", "selectBilibiliThemeDesc", Config.KEY_SELECTED_BILIBILI_THEME_ID, List.of(
+                    new ListSelectionSettingFeature.Selection("noCustomTheme", ""),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_BlueArchive", "blue_archive"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_BlueArchiveAutumnStarHoshino", "autumn_star_hoshino_blue_archive"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_SnowMiku", "snow_miku"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_ConanClassic", "conan_classic"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_ConanBlackOrganization", "conan_black_organization"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_ConanPoker", "conan_poker"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_TonikakuKawaii", "tonikawa"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_5tobunS2", "gotoubun_no_hanayome_s2"),
+                    // new ListSelectionSettingFeature.Selection("bilibiliTheme_TouhouMystiaIzakaya", "touhou_mystia_izakaya"),
+                    // new ListSelectionSettingFeature.Selection("bilibiliTheme_WuWaIntertwinedStars", "wuwa_intertwined_stars"),
+                    // new ListSelectionSettingFeature.Selection("bilibiliTheme_ArknightsGatheringLights", "arknights_gathering_lights"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_GenshinImpact", "genshin_impact"),
+                    // new ListSelectionSettingFeature.Selection("bilibiliTheme_HonkaiStarRail", "honkai_star_rail"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_StellaSora", "stella_sora"),
+                    new ListSelectionSettingFeature.Selection("bilibiliTheme_NONAND", "nonand")
+                    //TODO: load from file (download them from Discord server)
+                    //TODO: convert to a separate screen
+                ))
+            )),
             new SettingSubCategory("backgroundImagesSubCategoryTitle", List.of(
                 new SwitchSettingFeature("customBackgroundTitle", "customBackgroundDesc", Config.KEY_ENABLE_BACKGROUND).setEnabled(TextUtils.isEmpty(Config.getSelectedBilibiliThemeID())),
                 new OptionSettingFeature("addBackgroundImagesTitle", "addBackgroundImagesDesc", (item, context) ->
