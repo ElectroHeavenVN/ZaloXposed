@@ -2,15 +2,13 @@ package io.github.electroheavenvn.zaloxposed.hooks.custommenu;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 
-import org.luckypray.dexkit.query.FindClass;
+import org.luckypray.dexkit.query.FindField;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.enums.StringMatchType;
-import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.query.matchers.FieldMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
 
@@ -31,22 +29,15 @@ import io.github.electroheavenvn.zaloxposed.settingsmenu.TextLabel;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.S;
-import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 
-public class SettingV2ViewDefacer extends SettingViewsDefacerBase
+public final class SettingV2ViewDefacer extends SettingViewsDefacerBase
 {
     private static Class<?> settingPrivateV2View;
-    private static Class<?> zaloViewManager;
-    private static Class<?> zaloView;
-    private static Method getViewManager;
-    private static Method openView;
-    // this field is rarely used in the original app, so we can take advantage of it to store our custom data
-    // private static Field unmapDialogContent;
 
     @SuppressLint("StaticFieldLeak")
     private static LinearLayout rootLayout = null;
 
-    private static void createCustomMenu(Object zaloView) throws Exception
+    private static void createCustomMenu(Object zaloView)
     {
         Context context = rootLayout.getContext();
         List<ISettingItem> items = SettingsMenu.getSettingItems();
@@ -103,62 +94,9 @@ public class SettingV2ViewDefacer extends SettingViewsDefacerBase
     }
 
     @Override
-    public void installHooks() throws Throwable
+    public void installDefacerHooks() throws Throwable
     {
         settingPrivateV2View = Class.forName("com.zing.zalo.ui.settings.SettingPrivateV2View", false, classLoader);
-        MethodMatcher openViewMatcher = MethodMatcher.create()
-            .declaredClass("com.zing.zalo.zview.", StringMatchType.StartsWith)
-            .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-            .returnType("void")
-            .paramCount(4)
-            .paramTypes(Class.class, Bundle.class, int.class, boolean.class)
-            .addUsingNumber(0);
-        zaloViewManager = DexKitCache.GetClass("ZaloXposedSettings_ZaloViewManager", () -> bridge.findClass(FindClass.create()
-            .matcher(ClassMatcher.create()
-                .modifiers(Modifier.PUBLIC)
-                .className("com.zing.zalo.zview", StringMatchType.StartsWith)
-                .addMethod(openViewMatcher)
-                .addUsingString("ZaloViewManager", StringMatchType.Equals)
-                .addUsingString("Cannot show ZaloView, return. mParentZaloView.mInnerView is null", StringMatchType.Equals)
-                .addUsingString("did not call through to super.", StringMatchType.Contains)
-                .addUsingString("Cannot create ZaloView", StringMatchType.Contains)
-            )), classLoader);
-        if (zaloViewManager == null)
-            return;
-        openViewMatcher.declaredClass(zaloViewManager);
-        openView = DexKitCache.GetMethod("ZaloXposedSettings_ZaloViewManager_OpenView", () -> bridge.findMethod(FindMethod.create().matcher(openViewMatcher)), classLoader);
-        if (openView == null)
-            return;
-        zaloView = DexKitCache.GetClass("ZaloXposedSettings_ZaloView", () -> bridge.findClass(FindClass.create()
-            .matcher(ClassMatcher.create()
-                .modifiers(Modifier.PUBLIC)
-                .addUsingString("ZaloView ", StringMatchType.Equals)
-                .addUsingString("not attached to", StringMatchType.Contains)
-                .addUsingString("Can't access ViewModels from detached fragment: ", StringMatchType.Equals)
-                .addUsingString("Called getViewLifecycleOwner() but onCreateView() returned null", StringMatchType.Equals)
-                .addUsingString("Can't access the ZaloView View's LifecycleOwner when getView() is null i.e., before onCreateView() or after onDestroyView()", StringMatchType.Equals)
-            )), classLoader);
-        if (zaloView == null)
-            return;
-        getViewManager = DexKitCache.GetMethod("ZaloXposedSettings_ZaloView_GetViewManager", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-                .paramCount(0)
-                .returnType(zaloViewManager)
-                .declaredClass(zaloView)
-                .addUsingString("ZaloView ", StringMatchType.Equals)
-                .addUsingString(" not associated with a zalo view manager.", StringMatchType.Equals)
-            )), classLoader);
-        if (getViewManager == null)
-            return;
-        //unmapDialogContent = DexKitCache.GetField("ZaloXposedSettings_SettingV2View_UnmapDialogContent", () -> bridge.findField(FindField.create()
-        //    .matcher(FieldMatcher.create()
-        //        .declaredClass("com.zing.zalo.ui.settings.SettingV2View")
-        //        .type(String.class)
-        //        .modifiers(Modifier.PUBLIC)
-        //    )), classLoader);
-        //if (unmapDialogContent == null)
-        //    return;
         Method inflate = DexKitCache.GetMethod("ZaloXposedSettings_SettingV2View_Inflate", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.settings.SettingV2View")
@@ -172,12 +110,9 @@ public class SettingV2ViewDefacer extends SettingViewsDefacerBase
         doHook(inflate, 10, chain ->
         {
             Object result = chain.proceed();
-            // Bundle bundle = (Bundle)chain.getArg(2);
-            // if (bundle != null && bundle.getBoolean("deface"))
             if (ZaloXposedSettingsMenu.isOpening)
             {
                 rootLayout = (LinearLayout)chain.getArg(1);
-                //unmapDialogContent.set(chain.getThisObject(), "true|" + unmapDialogContent.get(chain.getThisObject()));
                 ZaloXposedSettingsMenu.isOpening = false;
                 ZaloXposedSettingsMenu.isOpenSettingMenu = true;
             }
@@ -185,15 +120,9 @@ public class SettingV2ViewDefacer extends SettingViewsDefacerBase
             {
                 rootLayout = null;
                 ZaloXposedSettingsMenu.isOpenSettingMenu = false;
-                //String str = (String)unmapDialogContent.get(chain.getThisObject());
-                //if (str != null && str.startsWith("true|"))
-                //    unmapDialogContent.set(chain.getThisObject(), str.substring("true|".length()));
             }
             return result;
         });
-        // 261101901:
-        // @Override // com.zing.zalo.ui.settings.BaseSettingView
-        // public final void T6() { ... }
         Method initUI = DexKitCache.GetMethod("ZaloXposedSettings_SettingV2View_InitUI", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.settings.SettingV2View")
@@ -232,23 +161,18 @@ public class SettingV2ViewDefacer extends SettingViewsDefacerBase
                 .returnType("void")
                 .paramCount(0)
                 .addUsingField(FieldMatcher.create().name("setting_title"))
-                .addInvoke(MethodMatcher.create()
-                    .declaredClass("com.zing.zalo.zdesign.component.header.ZdsActionBar")
-                    .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-                    .returnType("void")
-                    .name("setMiddleTitle"))
+                .addInvoke("Lcom/zing/zalo/zdesign/component/header/ZdsActionBar;->setMiddleTitle(Ljava/lang/String;)V")
             )), classLoader);
         if (setActionBarTitle == null)
             return;
+        Field actionBarField = DexKitCache.GetField("ZaloXposedSettings_SettingV2View_ActionBar", () -> bridge.findField(FindField.create()
+            .matcher(FieldMatcher.create()
+                .declaredClass("com.zing.zalo.ui.zviews.ZaloViewNewActionBar")
+                .modifiers(Modifier.PUBLIC)
+                .type("com.zing.zalo.zdesign.component.header.ZdsActionBar")
+        )), classLoader);
         doHook(setActionBarTitle, 10, chain ->
         {
-            Field actionBarField = DexKitCache.GetFieldRaw("ZaloXposedSettings_SettingV2View_ActionBar", classLoader);
-            if (actionBarField == null)
-            {
-                actionBarField = Utils.FindFieldByType(Class.forName("com.zing.zalo.ui.zviews.ZaloViewNewActionBar", false, classLoader), "com.zing.zalo.zdesign.component.header.ZdsActionBar", false);
-                if (actionBarField != null)
-                    DexKitCache.SetFieldRaw("ZaloXposedSettings_SettingV2View_ActionBar", actionBarField);
-            }
             Object result = chain.proceed();
             if (!isOpenZaloXposedSettings(chain.getThisObject()))
                 return result;
@@ -268,31 +192,10 @@ public class SettingV2ViewDefacer extends SettingViewsDefacerBase
         });
     }
 
-    private static boolean isOpenZaloXposedSettings(Object zaloViewInst) throws IllegalAccessException
-    {
-        if (zaloViewInst == null || !zaloView.isInstance(zaloViewInst))
-            return false;
-        return ZaloXposedSettingsMenu.isOpenSettingMenu;
-        // boolean result = false;
-        // String str = (String)unmapDialogContent.get(zaloViewInst);
-        // if (str != null && str.startsWith("true|"))
-        //    result = true;
-        // return result;
-    }
-
     private static void openSubCategory(Object zaloViewInst, int categoryIndex)
     {
-        if (zaloViewInst == null || !zaloView.isInstance(zaloViewInst))
-            return;
         ZaloXposedSettingsMenu.categoryIndex = categoryIndex;
-        try
-        {
-            Object viewManager = getViewManager.invoke(zaloViewInst);
-            // Bundle bundle = new Bundle();
-            // bundle.putBoolean("deface", true);
-            // bundle.putInt("category_index", categoryIndex);
-            openView.invoke(viewManager, settingPrivateV2View, null, 1, true);
-        }
-        catch (Throwable t) { Logger.e(t); }
+        if (!openAnotherSettingView(zaloViewInst, settingPrivateV2View))
+            ZaloXposedSettingsMenu.categoryIndex = -1;
     }
 }

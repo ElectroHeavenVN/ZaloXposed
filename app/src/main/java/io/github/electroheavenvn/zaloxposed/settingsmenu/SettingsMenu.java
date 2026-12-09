@@ -16,6 +16,7 @@ import io.github.electroheavenvn.zaloxposed.hooks.custommenu.ZButtonHelper;
 import io.github.electroheavenvn.zaloxposed.hooks.functional.ConfigImportExportHook;
 import io.github.electroheavenvn.zaloxposed.hooks.functional.CustomCallRingtoneHook;
 import io.github.electroheavenvn.zaloxposed.hooks.ui.CustomBackgroundHook;
+import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
 import io.github.electroheavenvn.zaloxposed.utilities.Config;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.S;
@@ -55,18 +56,17 @@ public final class SettingsMenu
         for (var variant : MicroGVariant.availableVariants)
             selections.add(new ListSelectionSettingFeature.Selection(variant.displayName, variant.id));
 
-        settingItems.add(new SettingCategory("callRingtoneCategoryTitle", "callRingtoneCategoryDesc", List.of(
-            new SettingSubCategory("callRingtoneSubCategoryTitle", List.of(
-                new SwitchSettingFeature("customRingtoneTitle", "customRingtoneDesc", Config.KEY_ENABLE_CUSTOM_RINGTONE),
-                new OptionSettingFeature("addRingtoneFilesTitle", "addRingtoneFilesDesc", (item, context) -> CustomCallRingtoneHook.PickFiles(context)),
-                new OptionSettingFeature("clearRingtoneFilesTitle", "clearRingtoneFilesDesc", (item, context) -> CustomCallRingtoneHook.ClearFiles(context)),
-                new TextLabel(() ->
-                {
-                    int count = CustomCallRingtoneHook.getCustomFileCount();
-                    return count == 0 ? S.tr("ringtoneFileCountEmpty") : S.tr("ringtoneFileCount", count);
-                }, true)
-            ))
-        )));
+        SettingSubCategory customThemeSubCategory = new SettingSubCategory("bilibiliThemeSubCategoryTitle", List.of(
+            new SwitchSettingFeature("useBilibiliThemeTitle", "useBilibiliThemeDesc", Config.KEY_ENABLE_BILIBILI_THEME),
+            new NewSettingViewFeature("manageBilibiliThemesTitle", "manageBilibiliThemesDesc", Config.KEY_SELECTED_BILIBILI_THEME_ID),
+            new OptionSettingFeature("addBilibiliThemeFromFileTitle", "addBilibiliThemeFromFileDesc", (item, context) -> BilibiliThemeManager.PickThemeFilesToAdd(context)),
+            new OptionSettingFeature("deleteAllBilibiliThemes", "deleteAllBilibiliThemes", (item, context) -> BilibiliThemeManager.DeleteAllThemes(context)),
+            new OpenExternalLinkFeature("joinOurDiscordServer", "toGetMoreCustomThemes", "https://discord.gg/33cqtZU7Ux")
+        ));
+
+        settingItems.add(new SettingCategory("bilibiliThemeCategoryTitle", "bilibiliThemeCategoryDesc", List.of(customThemeSubCategory)));
+
+        // End promotional features
         settingItems.add(new Separator());
 
         settingItems.add(new SettingCategory("msgAndConverCategoryTitle", "msgAndConverCategoryDesc", List.of(
@@ -92,6 +92,18 @@ public final class SettingsMenu
                 new SwitchSettingFeature("defaultOriginalQualityForPastedImagesTitle", "defaultOriginalQualityForPastedImagesDesc", Config.KEY_DEFAULT_ORIGINAL_QUALITY_PASTED),
                 new SwitchSettingFeature("defaultOriginalQualityShareTitle", "defaultOriginalQualityShareDesc", Config.KEY_DEFAULT_ORIGINAL_QUALITY_SHARE),
                 new SwitchSettingFeature("defaultOriginalQualityCameraTitle", "defaultOriginalQualityCameraDesc", Config.KEY_DEFAULT_ORIGINAL_QUALITY_CAMERA)
+            ))
+        )));
+        settingItems.add(new SettingCategory("callsCategoryTitle", "callsCategoryDesc", List.of(
+            new SettingSubCategory("callRingtoneSubCategoryTitle", List.of(
+                new SwitchSettingFeature("customRingtoneTitle", "customRingtoneDesc", Config.KEY_ENABLE_CUSTOM_RINGTONE),
+                new OptionSettingFeature("addRingtoneFilesTitle", "addRingtoneFilesDesc", (item, context) -> CustomCallRingtoneHook.PickFiles(context)),
+                new OptionSettingFeature("clearRingtoneFilesTitle", "clearRingtoneFilesDesc", (item, context) -> CustomCallRingtoneHook.ClearFiles(context)),
+                new TextLabel(() ->
+                {
+                    int count = CustomCallRingtoneHook.getCustomFileCount();
+                    return count == 0 ? S.tr("ringtoneFileCountEmpty") : S.tr("ringtoneFileCount", count);
+                }, true)
             ))
         )));
         settingItems.add(new SettingCategory("privacyCategoryTitle", "privacyCategoryDesc", List.of(
@@ -127,44 +139,16 @@ public final class SettingsMenu
                 new SwitchSettingFeature("showGroupsTabTitle", "", Config.KEY_SHOW_GROUPS_TAB),
                 new SwitchSettingFeature("showMoreTabTitle", "", Config.KEY_SHOW_MORE_TAB)
             )),
-            new SettingSubCategory("bilibiliThemeSubCategoryTitle", List.of(
-                new ListSelectionSettingFeature("selectBilibiliThemeTitle", "selectBilibiliThemeDesc", Config.KEY_SELECTED_BILIBILI_THEME_ID, List.of(
-                    new ListSelectionSettingFeature.Selection("noCustomTheme", ""),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_BlueArchive", "blue_archive"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_BlueArchiveAutumnStarHoshino", "autumn_star_hoshino_blue_archive"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_SnowMiku", "snow_miku"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_ConanClassic", "conan_classic"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_ConanBlackOrganization", "conan_black_organization"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_ConanPoker", "conan_poker"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_TonikakuKawaii", "tonikawa"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_5tobunS2", "gotoubun_no_hanayome_s2"),
-                    // new ListSelectionSettingFeature.Selection("bilibiliTheme_TouhouMystiaIzakaya", "touhou_mystia_izakaya"),
-                    // new ListSelectionSettingFeature.Selection("bilibiliTheme_WuWaIntertwinedStars", "wuwa_intertwined_stars"),
-                    // new ListSelectionSettingFeature.Selection("bilibiliTheme_ArknightsGatheringLights", "arknights_gathering_lights"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_GenshinImpact", "genshin_impact"),
-                    // new ListSelectionSettingFeature.Selection("bilibiliTheme_HonkaiStarRail", "honkai_star_rail"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_StellaSora", "stella_sora"),
-                    new ListSelectionSettingFeature.Selection("bilibiliTheme_NONAND", "nonand")
-                    //TODO: load from file (download them from Discord server)
-                    //TODO: convert to a separate screen
-                ))
-            )),
+            customThemeSubCategory,
             new SettingSubCategory("backgroundImagesSubCategoryTitle", List.of(
-                new SwitchSettingFeature("customBackgroundTitle", "customBackgroundDesc", Config.KEY_ENABLE_BACKGROUND).setEnabled(TextUtils.isEmpty(Config.getSelectedBilibiliThemeID())),
-                new OptionSettingFeature("addBackgroundImagesTitle", "addBackgroundImagesDesc", (item, context) ->
-                    CustomBackgroundHook.PickImages(context)),
-                new OptionSettingFeature("clearBackgroundImagesTitle", "clearBackgroundImagesDesc", (item, context) ->
-                    CustomBackgroundHook.ClearImages(context)),
+                new SwitchSettingFeature("customBackgroundTitle", "customBackgroundDesc", Config.KEY_ENABLE_BACKGROUND).setEnabled(Config.getEnableBilibiliTheme()),
+                new OptionSettingFeature("addBackgroundImagesTitle", "addBackgroundImagesDesc", (item, context) -> CustomBackgroundHook.PickImages(context)),
+                new OptionSettingFeature("clearBackgroundImagesTitle", "clearBackgroundImagesDesc", (item, context) -> CustomBackgroundHook.ClearImages(context)),
                 new TextLabel(() ->
                 {
                     int count = CustomBackgroundHook.getCustomImageCount();
                     return count == 0 ? S.tr("bgImageCountEmpty") : S.tr("bgImageCount", count);
                 }, true)
-            ))
-        )));
-        settingItems.add(new SettingCategory("profileCategoryTitle", "profileCategoryDesc", List.of(
-            new SettingSubCategory("profileSubCategoryTitle", List.of(
-                new SwitchSettingFeature("restoreProfileMusicTitle", "restoreProfileMusicDesc", Config.KEY_RESTORE_PROFILE_MUSIC)
             ))
         )));
         settingItems.add(new SettingCategory("groupCategoryTitle", "groupCategoryDesc", List.of(
@@ -180,6 +164,9 @@ public final class SettingsMenu
             new SettingSubCategory("paidFeaturesSubCategoryTitle", List.of(
                 new SwitchSettingFeature("unlockZCloudTitle", "unlockZCloudDesc", Config.KEY_UNLOCK_ZCLOUD),
                 new SwitchSettingFeature("unlockZStyleTitle", "unlockZStyleDesc", Config.KEY_UNLOCK_ZSTYLE)
+            )),
+            new SettingSubCategory("profileSubCategoryTitle", List.of(
+                new SwitchSettingFeature("restoreProfileMusicTitle", "restoreProfileMusicDesc", Config.KEY_RESTORE_PROFILE_MUSIC)
             )),
             new SettingSubCategory("microGSubCategoryTitle", List.of(
                 new SwitchSettingFeature("useMicroGTitle", "useMicroGDesc", Config.KEY_ENABLE_MICROG).setEnabled(!MorpheConstants.isPatchedByMorphe()),
@@ -228,7 +215,7 @@ public final class SettingsMenu
 
         ListItemSettingHelper.Init(classLoader);
         BottomSheetListSelectionHelper.Init(classLoader);
-        ZButtonHelper.Init(classLoader);
+        ZButtonHelper.Init(bridge, classLoader);
         TabMeSettingItemHelper.Init(bridge, classLoader);
     }
 

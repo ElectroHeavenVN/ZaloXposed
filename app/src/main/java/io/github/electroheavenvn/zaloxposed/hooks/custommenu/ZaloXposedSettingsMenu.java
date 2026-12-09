@@ -6,5 +6,5 @@ public final class ZaloXposedSettingsMenu
 
     static boolean isOpening;
     static boolean isOpenSettingMenu;
-    static int categoryIndex;
+    static int categoryIndex = -1;
 }

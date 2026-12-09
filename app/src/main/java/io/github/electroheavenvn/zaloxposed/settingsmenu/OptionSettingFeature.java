@@ -1,6 +1,6 @@
 package io.github.electroheavenvn.zaloxposed.settingsmenu;
 
-public final class OptionSettingFeature extends SettingFeature
+public class OptionSettingFeature extends SettingFeature
 {
     public OptionSettingFeature(String keyTitle, String keyDesc, OnOptionClickListener listener)
     {

@@ -1,7 +1,10 @@
 package io.github.electroheavenvn.zaloxposed.hooks.custommenu;
 
 import android.content.Context;
+import android.util.AttributeSet;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
@@ -13,15 +16,19 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.function.Consumer;
 
+import io.github.electroheavenvn.zaloxposed.utilities.ResourceHelper;
+
 public final class ListItemSettingHelper
 {
     private static Class<?> listItemSettingClass;
     private static Class<?> listItemClass;
+    private static Class<?> zAppCompatImageViewClass;
 
     public static void Init(ClassLoader loader) throws ClassNotFoundException
     {
         listItemSettingClass = Class.forName("com.zing.zalo.ui.settings.widget.ListItemSetting", false, loader);
         listItemClass = Class.forName("com.zing.zalo.zdesign.component.ListItem", false, loader);
+        zAppCompatImageViewClass = Class.forName("androidx.appcompat.widget.ZAppCompatImageView", false, loader);
     }
 
     public static RelativeLayout CreateNew(Context context) throws Exception
@@ -307,7 +314,12 @@ public final class ListItemSettingHelper
         }
     }
 
-    public static void SetIconSetting(RelativeLayout listItemSetting, ImageView imageView) throws Exception
+    public static ImageView CreateIconSetting(Context context) throws Exception
+    {
+        return (ImageView)zAppCompatImageViewClass.getConstructor(Context.class, AttributeSet.class, int.class).newInstance(context, null, 0);
+    }
+
+    public static void SetIconSetting(RelativeLayout listItemSetting, ImageView /*androidx.appcompat.widget.ZAppCompatImageView*/ imageView) throws Exception
     {
         CheckType(listItemSetting);
         for (Method setIconSetting : listItemSetting.getClass().getMethods())
@@ -319,8 +331,38 @@ public final class ListItemSettingHelper
             if (!ImageView.class.isAssignableFrom(setIconSetting.getParameterTypes()[0]))
                 continue;
             setIconSetting.invoke(listItemSetting, imageView);
+            if (imageView.getParent() == null)
+                SetLeadingItem(listItemSetting, imageView);
             break;
         }
+    }
+
+    public static void SetLeadingItem(RelativeLayout listItemSetting, View view) throws Exception
+    {
+        CheckType(listItemSetting);
+        SetLeadingItemVisibility(listItemSetting, View.VISIBLE);
+        int leadingLayoutId = ResourceHelper.GetId("list_leading_layout");
+        View leadingLayout = leadingLayoutId == 0 ? null : listItemSetting.findViewById(leadingLayoutId);
+        if (!(leadingLayout instanceof ViewGroup leading))
+            throw new IllegalStateException("ListItemSetting leading layout not found");
+        ViewParent parent = view.getParent();
+        if (parent instanceof ViewGroup parentGroup)
+            parentGroup.removeView(view);
+        leading.removeAllViews();
+        ViewGroup.LayoutParams leadingParams = leading.getLayoutParams();
+        if (leadingParams instanceof RelativeLayout.LayoutParams relativeParams)
+        {
+            relativeParams.removeRule(10);
+            relativeParams.removeRule(15);
+            relativeParams.removeRule(8);
+            relativeParams.addRule(15); // same as setLeadingGravity(CENTER)
+            leading.setLayoutParams(relativeParams);
+        }
+        if (view.getLayoutParams() != null)
+            leading.addView(view);
+        else
+            leading.addView(view, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        leading.setVisibility(View.VISIBLE);
     }
 
     public static void SetIconRemind(RelativeLayout listItemSetting, ImageView imageView) throws Exception

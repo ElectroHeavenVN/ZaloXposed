@@ -22,21 +22,21 @@ import org.luckypray.dexkit.DexKitBridge;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 
-import io.github.electroheavenvn.zaloxposed.biribiri.BilibiliTheme;
 import io.github.electroheavenvn.zaloxposed.hooks.*;
-import io.github.electroheavenvn.zaloxposed.hooks.bili.BilibiliThemeHook;
+import io.github.electroheavenvn.zaloxposed.hooks.ads.HideAdsHook;
+import io.github.electroheavenvn.zaloxposed.hooks.biribiri.BilibiliThemeHook;
+import io.github.electroheavenvn.zaloxposed.hooks.custommenu.*;
 import io.github.electroheavenvn.zaloxposed.hooks.functional.*;
 import io.github.electroheavenvn.zaloxposed.hooks.functional.minichat.*;
 import io.github.electroheavenvn.zaloxposed.hooks.microg.MicroGHook;
-import io.github.electroheavenvn.zaloxposed.hooks.morphe.*;
+import io.github.electroheavenvn.zaloxposed.hooks.morphe.FixProviderHook;
 import io.github.electroheavenvn.zaloxposed.hooks.nativehook.BaseNativeHook;
 import io.github.electroheavenvn.zaloxposed.hooks.nativehook.NativeHook;
-import io.github.electroheavenvn.zaloxposed.hooks.privacy.*;
 import io.github.electroheavenvn.zaloxposed.hooks.permanent.*;
+import io.github.electroheavenvn.zaloxposed.hooks.privacy.*;
 import io.github.electroheavenvn.zaloxposed.hooks.tracking.*;
 import io.github.electroheavenvn.zaloxposed.hooks.ui.*;
-import io.github.electroheavenvn.zaloxposed.hooks.ads.*;
-import io.github.electroheavenvn.zaloxposed.hooks.custommenu.*;
+import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
 import io.github.electroheavenvn.zaloxposed.settingsmenu.SettingsMenu;
 import io.github.electroheavenvn.zaloxposed.utilities.*;
 import io.github.libxposed.api.XposedModule;
@@ -86,6 +86,7 @@ public class ZaloXposedModule extends XposedModule
         hooks.add(new TabMeViewHook());
         hooks.add(new SettingV2ViewDefacer());
         hooks.add(new SettingPrivateV2ViewDefacer());
+        hooks.add(new SettingNotificationV2ViewDefacer());
 
         hooks.add(new CustomBackgroundHook());
         hooks.add(new EnableChatHeadHook());
@@ -229,7 +230,7 @@ public class ZaloXposedModule extends XposedModule
         Config.Load();
         try
         {
-            BilibiliTheme.Init();
+            BilibiliThemeManager.Init();
             assetManager = AssetManager.class.getDeclaredConstructor().newInstance();
             Method addAssetPath = AssetManager.class.getMethod("addAssetPath", String.class);
             addAssetPath.invoke(assetManager, getModuleApplicationInfo().sourceDir);

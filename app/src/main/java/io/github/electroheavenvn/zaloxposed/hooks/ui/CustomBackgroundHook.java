@@ -18,6 +18,7 @@ import android.widget.Toast;
 
 import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
 import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
+import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
 import io.github.electroheavenvn.zaloxposed.utilities.ChecksumFileHelper;
 import io.github.electroheavenvn.zaloxposed.utilities.Config;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
@@ -83,6 +84,8 @@ public class CustomBackgroundHook extends BaseJavaHook
             {
                 Object result = chain.proceed();
                 if (!Config.getEnableBackground())
+                    return result;
+                if (BilibiliThemeManager.IsBilibiliThemeEnabled())
                     return result;
                 if (!(result instanceof FrameLayout root))
                 {

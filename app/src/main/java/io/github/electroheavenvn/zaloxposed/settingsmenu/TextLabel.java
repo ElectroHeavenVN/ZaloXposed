@@ -2,6 +2,8 @@ package io.github.electroheavenvn.zaloxposed.settingsmenu;
 
 import java.util.function.Supplier;
 
+import io.github.electroheavenvn.zaloxposed.utilities.S;
+
 public final class TextLabel extends SettingFeature
 {
     private final Supplier<String> textProvider;
@@ -20,6 +22,11 @@ public final class TextLabel extends SettingFeature
         this.centered = centered;
         setOnLoadListener((item, context) -> refresh());
         refresh();
+    }
+
+    public TextLabel(String translationKey, boolean centered)
+    {
+        this(() -> S.tr(translationKey), centered);
     }
 
     @Override

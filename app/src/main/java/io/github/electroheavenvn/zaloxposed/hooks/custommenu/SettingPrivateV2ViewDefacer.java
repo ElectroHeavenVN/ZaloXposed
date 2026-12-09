@@ -11,8 +11,10 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import org.luckypray.dexkit.query.FindField;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.enums.StringMatchType;
 import org.luckypray.dexkit.query.matchers.FieldMatcher;
@@ -36,7 +38,7 @@ import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 
-public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
+public final class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
 {
     @SuppressLint("StaticFieldLeak")
     private static LinearLayout rootLayout = null;
@@ -45,8 +47,9 @@ public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
     private static TextView templateHeader = null;
     private static boolean deface = false;
     private static int categoryIndex = -1;
+    private static Class<?> settingNotificationV2View = null;
 
-    private static void createCustomMenu()
+    private static void createCustomMenu(Object zaloView)
     {
         Context context = rootLayout.getContext();
         TextView subCategoryTitle;
@@ -54,7 +57,7 @@ public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
         List<SettingSubCategory> subCategories = settingCategory.getSubCategories();
         for (int i = 0; i < subCategories.size(); i++)
         {
-            try 
+            try
             {
                 SettingSubCategory subCategory = subCategories.get(i);
                 String title = subCategory.getTitle();
@@ -82,6 +85,11 @@ public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
                     if (feature.getConfigType() != FeatureConfigType.NUMBER)
                     {
                         rootLayout.addView(item);
+                        if (feature.getConfigType() == FeatureConfigType.NEW_SETTING_VIEW)
+                        {
+                            if (item instanceof RelativeLayout listItemSetting)
+                                ListItemSettingHelper.SetOnClickListener(listItemSetting, v -> openSelectCustomThemeView(zaloView));
+                        }
                         continue;
                     }
                     TextView headerTitle = createHeaderTitle(context);
@@ -151,10 +159,10 @@ public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
     }
 
     @Override
-    public void installHooks() throws Throwable
+    public void installDefacerHooks() throws Throwable
     {
         headerTextViewClass = Class.forName("com.zing.zalo.ui.widget.RobotoTextView", false, classLoader);
-
+        settingNotificationV2View = Class.forName("com.zing.zalo.ui.settings.SettingNotificationV2View", false, classLoader);
         Method inflate = DexKitCache.GetMethod("ZaloXposedSettings_SettingPrivateV2View_Inflate", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.settings.SettingPrivateV2View")
@@ -169,13 +177,10 @@ public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
         doHook(inflate, 10, chain ->
         {
             Object result = chain.proceed();
-            // Bundle bundle = (Bundle)chain.getArg(2);
-            // if (bundle != null && bundle.getBoolean("deface"))
             if (ZaloXposedSettingsMenu.isOpenSettingMenu)
             {
                 rootLayout = (LinearLayout)chain.getArg(1);
                 deface = true;
-                //categoryIndex = bundle.getInt("category_index", -1);
                 categoryIndex = ZaloXposedSettingsMenu.categoryIndex;
             }
             else
@@ -219,7 +224,7 @@ public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
                     View child = rootLayout.getChildAt(i);
                     child.setVisibility(View.GONE);
                 }
-                createCustomMenu();
+                createCustomMenu(chain.getThisObject());
             }
             catch (Exception e) { Logger.e(e); }
             return result;
@@ -231,24 +236,18 @@ public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
                 .returnType("void")
                 .paramCount(0)
                 .addUsingField(FieldMatcher.create().name("str_title_setting_private"))
-                .addInvoke(MethodMatcher.create()
-                    .declaredClass("com.zing.zalo.zdesign.component.header.ZdsActionBar")
-                    .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-                    .returnType("void")
-                    .name("setMiddleTitle")
-                )
+                .addInvoke("Lcom/zing/zalo/zdesign/component/header/ZdsActionBar;->setMiddleTitle(Ljava/lang/String;)V")
             )), classLoader);
         if (setActionBarTitle == null)
             return;
+        Field actionBarField = DexKitCache.GetField("ZaloXposedSettings_SettingPrivateV2View_ActionBar", () -> bridge.findField(FindField.create()
+            .matcher(FieldMatcher.create()
+                .declaredClass("com.zing.zalo.ui.zviews.ZaloViewNewActionBar")
+                .modifiers(Modifier.PUBLIC)
+                .type("com.zing.zalo.zdesign.component.header.ZdsActionBar")
+            )), classLoader);
         doHook(setActionBarTitle, 10, chain ->
         {
-            Field actionBarField = DexKitCache.GetFieldRaw("ZaloXposedSettings_SettingPrivateV2View_ActionBar", classLoader);
-            if (actionBarField == null)
-            {
-                actionBarField = Utils.FindFieldByType(Class.forName("com.zing.zalo.ui.zviews.ZaloViewNewActionBar", false, classLoader), "com.zing.zalo.zdesign.component.header.ZdsActionBar", false);
-                if (actionBarField != null)
-                    DexKitCache.SetFieldRaw("ZaloXposedSettings_SettingPrivateV2View_ActionBar", actionBarField);
-            }
             Object result = chain.proceed();
             if (!deface)
                 return result;
@@ -348,4 +347,8 @@ public class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
         editText.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
+    private static void openSelectCustomThemeView(Object zaloViewInst)
+    {
+        openAnotherSettingView(zaloViewInst, settingNotificationV2View);
+    }
 }

@@ -382,6 +382,10 @@ public final class Config
     public static String getSelectedMicroGVariantID() { return (String)get(KEY_SELECTED_MICROG_VARIANT_ID, ""); }
     public static void setSelectedMicroGVariantID(String value) { set(KEY_SELECTED_MICROG_VARIANT_ID, value); }
 
+    public static final String KEY_ENABLE_BILIBILI_THEME = "bilibili_theme_enable";
+    public static boolean getEnableBilibiliTheme() { return (boolean)get(KEY_ENABLE_BILIBILI_THEME, false); }
+    public static void setEnableBilibiliTheme(boolean value) { set(KEY_ENABLE_BILIBILI_THEME, value); }
+
     public static final String KEY_SELECTED_BILIBILI_THEME_ID = "bilibili_theme_selected_theme_id";
     public static String getSelectedBilibiliThemeID() { return (String)get(KEY_SELECTED_BILIBILI_THEME_ID, ""); }
     public static void setSelectedBilibiliThemeID(String value) { set(KEY_SELECTED_BILIBILI_THEME_ID, value); }

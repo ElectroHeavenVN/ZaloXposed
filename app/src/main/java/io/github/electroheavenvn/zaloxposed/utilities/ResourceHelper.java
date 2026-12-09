@@ -1,5 +1,8 @@
 package io.github.electroheavenvn.zaloxposed.utilities;
 
+import android.content.Context;
+import android.content.res.TypedArray;
+
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindClass;
 import org.luckypray.dexkit.query.enums.StringMatchType;
@@ -65,6 +68,25 @@ public final class ResourceHelper
     public static int GetString(String name) { return GetResourceIdByName("string", name); }
     public static int GetLayout(String name) { return GetResourceIdByName("layout", name); }
     public static int GetColor(String name) { return GetResourceIdByName("color", name); }
+
+    public static int GetAttrColor(Context context, String attrName, int defaultColor)
+    {
+        if (context == null || attrName == null || attrName.isEmpty())
+            return defaultColor;
+        int attrId = GetAttr(attrName);
+        if (attrId == 0)
+        {
+            Logger.e("Theme attr not found: " + attrName);
+            return defaultColor;
+        }
+        try (TypedArray ta = context.obtainStyledAttributes(new int[] { attrId }))
+        {
+            return ta.getColor(0, defaultColor);
+        }
+        catch (Throwable t) { Logger.e(t); }
+        return defaultColor;
+    }
+
     public static int GetDimen(String name) { return GetResourceIdByName("dimen", name); }
     public static int GetAnim(String name) { return GetResourceIdByName("anim", name); }
     public static int GetAnimator(String name) { return GetResourceIdByName("animator", name); }

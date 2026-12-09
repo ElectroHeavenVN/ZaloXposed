@@ -37,5 +37,16 @@ public enum FeatureConfigType
     /**
      * Plain text line (no switch, no chevron, no click)
      */
-    TEXT
+    TEXT,
+
+    /**
+     * Open a link in browser
+     */
+    OPEN_LINK,
+
+    /**
+     * Open a new setting view (currently open a defaced SettingNotificationV2View),
+     * only used by custom theme selection feature
+     */
+    NEW_SETTING_VIEW
 }
