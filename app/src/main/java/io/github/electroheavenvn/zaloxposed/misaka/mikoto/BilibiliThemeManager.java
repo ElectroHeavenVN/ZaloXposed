@@ -19,18 +19,27 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.ref.WeakReference;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import io.github.electroheavenvn.zaloxposed.Common;
 import io.github.electroheavenvn.zaloxposed.utilities.Config;
+import io.github.electroheavenvn.zaloxposed.utilities.CoreUtilityHelper;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.S;
 
@@ -40,11 +49,15 @@ public final class BilibiliThemeManager
 
     private static final long MAX_ZIP_UNCOMPRESSED_BYTES = 512L * 1024L * 1024L;
     private static final int MAX_ZIP_ENTRIES = 4096;
+    private static final int MAX_HTTP_REDIRECTS = 5;
+    private static final int HTTP_CONNECT_TIMEOUT_MS = 15_000;
+    private static final int HTTP_READ_TIMEOUT_MS = 30_000;
     private static final String[] ZIP_MIME_TYPES = { "application/zip", "application/x-zip-compressed" };
 
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private record ImportCounts(int added, int skipped, int failed) { }
+    private record PendingDuplicate(BilibiliThemeUtils.ThemeInfo info, File candidateDir, File targetDir) { }
 
     private BilibiliThemeManager() { }
 
@@ -81,7 +94,7 @@ public final class BilibiliThemeManager
     public static native int GetMyHeaderDefaultColor();
     public static native String GetMyHeaderBgExt();
     public static native byte[] GetMyHeaderBgData();
-    public static native byte[] GetThemeData(String themeID, int userID);
+    public static native byte[] DecryptTheme(byte[] themeData, int userID);
 
     public static void PickThemeFilesToAdd(Context context)
     {
@@ -150,32 +163,197 @@ public final class BilibiliThemeManager
             return;
         }
         Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        WeakReference<Activity> activityRef = new WeakReference<>(BilibiliThemeUtils.FindActivity(context));
         executor.execute(() ->
         {
             File themesDir = BilibiliThemeUtils.GetThemesDir(true);
-            if (themesDir == null)
+            if (themesDir == null || !themesDir.canWrite())
             {
+                if (themesDir != null)
+                    Logger.e("HandlePickedThemeFiles failed: themes directory is not writable: " + themesDir.getAbsolutePath());
+                BilibiliThemeUtils.ShowToast(appContext, S.tr("bilibiliThemesFailed"));
+                return;
+            }
+            File tempBatchDir = new File(themesDir, ".tmp_import_" + UUID.randomUUID().toString().replace("-", ""));
+            if (!tempBatchDir.mkdirs() && !tempBatchDir.isDirectory())
+            {
+                Logger.e("HandlePickedThemeFiles failed: cannot create temp directory: " + tempBatchDir.getAbsolutePath());
                 BilibiliThemeUtils.ShowToast(appContext, S.tr("bilibiliThemesFailed"));
                 return;
             }
             ContentResolver resolver = appContext.getContentResolver();
             int added = 0;
-            int skipped = 0;
             int failed = 0;
-            for (Uri uri : uris)
+            Map<String, PendingDuplicate> duplicatesById = new LinkedHashMap<>();
+            boolean keepTempDirForDialog = false;
+            try
             {
-                ImportCounts counts = importThemeZip(resolver, uri, themesDir);
-                added += counts.added;
-                skipped += counts.skipped;
-                failed += counts.failed;
+                for (int i = 0; i < uris.size(); i++)
+                {
+                    Uri uri = uris.get(i);
+                    File uriExtractDir = new File(tempBatchDir, "uri_" + i);
+                    if (!uriExtractDir.mkdirs() && !uriExtractDir.isDirectory())
+                    {
+                        failed++;
+                        continue;
+                    }
+                    ImportCounts counts = stagePickedThemeZip(resolver, uri, uriExtractDir, themesDir, duplicatesById);
+                    added += counts.added;
+                    failed += counts.failed;
+                }
+                if (duplicatesById.isEmpty())
+                {
+                    showPickedThemesResultToast(appContext, added, 0, failed);
+                    return;
+                }
+                keepTempDirForDialog = true;
+                List<PendingDuplicate> duplicates = new ArrayList<>(duplicatesById.values());
+                final int baseAdded = added;
+                final int baseFailed = failed;
+                new Handler(Looper.getMainLooper()).post(() -> confirmOverwritePickedThemes(activityRef, appContext, tempBatchDir, duplicates, baseAdded, baseFailed));
             }
+            catch (Throwable t)
+            {
+                Logger.e(t);
+                showPickedThemesResultToast(appContext, added, 0, failed + 1);
+            }
+            finally
+            {
+                if (!keepTempDirForDialog && tempBatchDir.exists())
+                    BilibiliThemeUtils.DeleteRecursively(tempBatchDir);
+            }
+        });
+    }
+
+    private static void showPickedThemesResultToast(Context appContext, int added, int skipped, int failed)
+    {
+        String message;
+        if (added == 0 && skipped == 0)
+            message = S.tr("bilibiliThemesFailed");
+        else if (failed > 0)
+            message = S.tr("bilibiliThemesAddedWithErrors", added, skipped, failed);
+        else
+            message = S.tr("bilibiliThemesAdded", added, skipped);
+        BilibiliThemeUtils.ShowToast(appContext, message);
+    }
+
+    private static void confirmOverwritePickedThemes(
+        WeakReference<Activity> activityRef,
+        Context appContext,
+        File tempBatchDir,
+        List<PendingDuplicate> duplicates,
+        int baseAdded,
+        int baseFailed)
+    {
+        Activity activity = activityRef.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed())
+        {
+            executor.execute(() ->
+            {
+                if (tempBatchDir.exists())
+                    BilibiliThemeUtils.DeleteRecursively(tempBatchDir);
+                showPickedThemesResultToast(appContext, baseAdded, duplicates.size(), baseFailed);
+            });
+            return;
+        }
+        String message;
+        if (duplicates.size() == 1)
+            message = S.tr("overwriteThemeSingleMessageFormat", duplicates.get(0).info.name());
+        else
+        {
+            StringBuilder names = new StringBuilder();
+            for (int i = 0; i < duplicates.size(); i++)
+            {
+                if (i > 0)
+                    names.append('\n');
+                names.append("• ").append(duplicates.get(i).info.name());
+            }
+            message = S.tr("overwriteThemeMultipleMessageFormat", duplicates.size(), names.toString());
+        }
+        AtomicBoolean handled = new AtomicBoolean(false);
+        Runnable finishWithSkip = () ->
+        {
+            if (!handled.compareAndSet(false, true))
+                return;
+            executor.execute(() ->
+            {
+                if (tempBatchDir.exists())
+                    BilibiliThemeUtils.DeleteRecursively(tempBatchDir);
+                showPickedThemesResultToast(appContext, baseAdded, duplicates.size(), baseFailed);
+            });
+        };
+        try
+        {
+            new AlertDialog.Builder(activity)
+                .setTitle(S.tr("overwriteThemeTitle"))
+                .setMessage(message)
+                .setPositiveButton(S.tr("overwrite"), (dialog, which) ->
+                {
+                    if (!handled.compareAndSet(false, true))
+                        return;
+                    executor.execute(() ->
+                    {
+                        int added = baseAdded;
+                        int failed = baseFailed;
+                        try
+                        {
+                            for (PendingDuplicate dup : duplicates)
+                            {
+                                if (overwriteThemeDir(dup.candidateDir, dup.targetDir))
+                                    added++;
+                                else
+                                    failed++;
+                            }
+                        }
+                        finally
+                        {
+                            if (tempBatchDir.exists())
+                                BilibiliThemeUtils.DeleteRecursively(tempBatchDir);
+                        }
+                        showPickedThemesResultToast(appContext, added, 0, failed);
+                    });
+                })
+                .setNegativeButton(S.tr("skip"), (dialog, which) -> finishWithSkip.run())
+                .setOnCancelListener(dialog -> finishWithSkip.run())
+                .show();
+        }
+        catch (Throwable t)
+        {
+            Logger.e(t);
+            finishWithSkip.run();
+        }
+    }
+
+    public static void DownloadThemeFromUrl(Context context, String url)
+    {
+        Context resolvedContext = context != null ? context : CoreUtilityHelper.GetAppContext();
+        Context appContext = resolvedContext != null && resolvedContext.getApplicationContext() != null ? resolvedContext.getApplicationContext() : resolvedContext;
+        if (TextUtils.isEmpty(url) || TextUtils.isEmpty(url.trim()))
+        {
+            if (appContext != null)
+                BilibiliThemeUtils.ShowToast(appContext, S.tr("downloadThemeFailed"));
+            return;
+        }
+        String trimmedUrl = url.trim();
+        executor.execute(() ->
+        {
+            File themesDir = BilibiliThemeUtils.GetThemesDir(true);
+            if (themesDir == null)
+            {
+                if (appContext != null)
+                    BilibiliThemeUtils.ShowToast(appContext, S.tr("downloadThemeFailed"));
+                return;
+            }
+            ImportCounts counts = importThemeZipFromUrl(trimmedUrl, themesDir);
+            if (appContext == null)
+                return;
             String message;
-            if (added == 0 && skipped == 0)
-                message = S.tr("bilibiliThemesFailed");
-            else if (failed > 0)
-                message = S.tr("bilibiliThemesAddedWithErrors", added, skipped, failed);
+            if (counts.added == 0 && counts.skipped == 0)
+                message = S.tr("downloadThemeFailed");
+            else if (counts.failed > 0)
+                message = S.tr("bilibiliThemesAddedWithErrors", counts.added, counts.skipped, counts.failed);
             else
-                message = S.tr("bilibiliThemesAdded", added, skipped);
+                message = S.tr("bilibiliThemesAdded", counts.added, counts.skipped);
             BilibiliThemeUtils.ShowToast(appContext, message);
         });
     }
@@ -258,9 +436,131 @@ public final class BilibiliThemeManager
         });
     }
 
-    private static ImportCounts importThemeZip(ContentResolver resolver, Uri uri, File themesDir)
+    private static ImportCounts importThemeZipFromUrl(String url, File themesDir)
     {
-        if (!isLikelyZipUri(resolver, uri))
+        HttpURLConnection connection = null;
+        try
+        {
+            connection = openZipConnection(url);
+            long contentLength = connection.getContentLengthLong();
+            if (contentLength > MAX_ZIP_UNCOMPRESSED_BYTES)
+            {
+                Logger.e("importThemeZipFromUrl failed: remote file exceeds maximum allowed size: " + contentLength);
+                return new ImportCounts(0, 0, 1);
+            }
+            try (InputStream rawIn = connection.getInputStream())
+            {
+                return importThemeZip(rawIn, themesDir);
+            }
+        }
+        catch (Throwable t)
+        {
+            Logger.e(t);
+            return new ImportCounts(0, 0, 1);
+        }
+        finally
+        {
+            if (connection != null)
+                connection.disconnect();
+        }
+    }
+
+    private static HttpURLConnection openZipConnection(String url) throws IOException
+    {
+        String currentUrl = url;
+        for (int redirects = 0; redirects <= MAX_HTTP_REDIRECTS; redirects++)
+        {
+            URI currentUri;
+            try
+            {
+                currentUri = URI.create(currentUrl);
+            }
+            catch (IllegalArgumentException e)
+            {
+                throw new IOException("Invalid URL: " + currentUrl, e);
+            }
+            String scheme = currentUri.getScheme();
+            if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
+                throw new IOException("Unsupported URL scheme: " + scheme);
+            URL targetUrl = currentUri.toURL();
+            HttpURLConnection conn = (HttpURLConnection)targetUrl.openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(HTTP_CONNECT_TIMEOUT_MS);
+            conn.setReadTimeout(HTTP_READ_TIMEOUT_MS);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", "ZaloXposed");
+            conn.setRequestProperty("Accept", "application/zip, application/octet-stream, */*");
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_PERM
+                || code == HttpURLConnection.HTTP_MOVED_TEMP
+                || code == HttpURLConnection.HTTP_SEE_OTHER
+                || code == 307
+                || code == 308)
+            {
+                String location = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (TextUtils.isEmpty(location))
+                    throw new IOException("Redirect without Location header");
+                currentUrl = currentUri.resolve(location).toString();
+                continue;
+            }
+            if (code < 200 || code >= 300)
+            {
+                conn.disconnect();
+                throw new IOException("HTTP error code: " + code);
+            }
+            return conn;
+        }
+        throw new IOException("Too many redirects");
+    }
+
+    private static ImportCounts stagePickedThemeZip(ContentResolver resolver, Uri uri, File extractDir, File themesDir, Map<String, PendingDuplicate> duplicatesById)
+    {
+        if (!maybeZipUri(resolver, uri))
+            return new ImportCounts(0, 0, 1);
+        try (InputStream rawIn = resolver.openInputStream(uri))
+        {
+            if (rawIn == null)
+                return new ImportCounts(0, 0, 1);
+            if (!safeExtractZip(rawIn, extractDir))
+                return new ImportCounts(0, 0, 1);
+            List<File> candidates = new ArrayList<>();
+            collectThemeCandidates(extractDir, candidates, 0);
+            if (candidates.isEmpty())
+                return new ImportCounts(0, 0, 1);
+            int added = 0;
+            int failed = 0;
+            for (File candidateDir : candidates)
+            {
+                BilibiliThemeUtils.ThemeInfo info = BilibiliThemeUtils.ParseThemeDir(candidateDir, false);
+                if (info == null)
+                {
+                    failed++;
+                    continue;
+                }
+                File targetDir = new File(themesDir, info.id());
+                if (targetDir.exists())
+                {
+                    duplicatesById.put(info.id(), new PendingDuplicate(info, candidateDir, targetDir));
+                    continue;
+                }
+                if (BilibiliThemeUtils.MoveOrCopyDir(candidateDir, targetDir))
+                    added++;
+                else
+                    failed++;
+            }
+            return new ImportCounts(added, 0, failed);
+        }
+        catch (Throwable t)
+        {
+            Logger.e(t);
+            return new ImportCounts(0, 0, 1);
+        }
+    }
+
+    private static ImportCounts importThemeZip(InputStream rawIn, File themesDir)
+    {
+        if (rawIn == null)
             return new ImportCounts(0, 0, 1);
         if (!themesDir.canWrite())
         {
@@ -275,14 +575,13 @@ public final class BilibiliThemeManager
         }
         try
         {
-            if (!extractZipSafely(resolver, uri, tempExtractDir))
+            if (!safeExtractZip(rawIn, tempExtractDir))
                 return new ImportCounts(0, 0, 1);
             List<File> candidates = new ArrayList<>();
             collectThemeCandidates(tempExtractDir, candidates, 0);
             if (candidates.isEmpty())
                 return new ImportCounts(0, 0, 1);
             int added = 0;
-            int skipped = 0;
             int failed = 0;
             for (File candidateDir : candidates)
             {
@@ -293,17 +592,29 @@ public final class BilibiliThemeManager
                     continue;
                 }
                 File targetDir = new File(themesDir, info.id());
-                if (targetDir.exists())
+                File zxThemeFile = new File(candidateDir, info.id() + BilibiliThemeUtils.THEME_FILE_EXT);
+                int uid = 0;
+                try
                 {
-                    skipped++;
-                    continue;
+                    String currentUserId = CoreUtilityHelper.GetCurrentUserID();
+                    uid = Integer.parseInt(currentUserId);
                 }
-                if (BilibiliThemeUtils.MoveOrCopyDir(candidateDir, targetDir))
+                catch (Throwable t) { Logger.e(t); }
+                if (uid != 0)
+                {
+                    byte[] decryptedData = DecryptTheme(Files.readAllBytes(zxThemeFile.toPath()), uid);
+                    if (decryptedData.length > 0)
+                        Files.write(zxThemeFile.toPath(), decryptedData);
+                }
+                boolean ok = targetDir.exists()
+                    ? overwriteThemeDir(candidateDir, targetDir)
+                    : BilibiliThemeUtils.MoveOrCopyDir(candidateDir, targetDir);
+                if (ok)
                     added++;
                 else
                     failed++;
             }
-            return new ImportCounts(added, skipped, failed);
+            return new ImportCounts(added, 0, failed);
         }
         catch (Throwable t)
         {
@@ -317,7 +628,28 @@ public final class BilibiliThemeManager
         }
     }
 
-    private static boolean isLikelyZipUri(ContentResolver resolver, Uri uri)
+    @SuppressWarnings("ResultOfMethodCallIgnored")
+    private static boolean overwriteThemeDir(File candidateDir, File targetDir)
+    {
+        if (!targetDir.exists())
+            return BilibiliThemeUtils.MoveOrCopyDir(candidateDir, targetDir);
+        File backupDir = new File(targetDir.getParentFile(), ".tmp_bak_" + UUID.randomUUID().toString().replace("-", ""));
+        if (targetDir.renameTo(backupDir))
+        {
+            if (BilibiliThemeUtils.MoveOrCopyDir(candidateDir, targetDir))
+            {
+                BilibiliThemeUtils.DeleteRecursively(backupDir);
+                return true;
+            }
+            backupDir.renameTo(targetDir);
+            return false;
+        }
+        if (!BilibiliThemeUtils.DeleteRecursively(targetDir))
+            return false;
+        return BilibiliThemeUtils.MoveOrCopyDir(candidateDir, targetDir);
+    }
+
+    private static boolean maybeZipUri(ContentResolver resolver, Uri uri)
     {
         String mime = null;
         try
@@ -334,83 +666,73 @@ public final class BilibiliThemeManager
                     return true;
             }
         }
-        String name = getDisplayName(resolver, uri);
+        String name = null;
+        try (Cursor cursor = resolver.query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null))
+        {
+            if (cursor != null && cursor.moveToFirst())
+                name = cursor.getString(0);
+        }
+        catch (Exception ignored) { }
         if (name != null)
             return name.toLowerCase(Locale.ROOT).endsWith(".zip");
         return mime == null || "application/octet-stream".equalsIgnoreCase(mime);
     }
 
-    private static String getDisplayName(ContentResolver resolver, Uri uri)
-    {
-        try (Cursor cursor = resolver.query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null))
-        {
-            if (cursor != null && cursor.moveToFirst())
-                return cursor.getString(0);
-        }
-        catch (Exception ignored) { }
-        return null;
-    }
-
-    private static boolean extractZipSafely(ContentResolver resolver, Uri uri, File destDir) throws IOException
+    private static boolean safeExtractZip(InputStream rawIn, File destDir) throws IOException
     {
         String canonicalDestDir = destDir.getCanonicalPath() + File.separator;
         int entryCount = 0;
         long totalBytes = 0;
         byte[] buffer = new byte[8192];
-        try (InputStream rawIn = resolver.openInputStream(uri))
+        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(rawIn), StandardCharsets.UTF_8))
         {
-            if (rawIn == null)
-                return false;
-            try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(rawIn), StandardCharsets.UTF_8))
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null)
             {
-                ZipEntry entry;
-                while ((entry = zis.getNextEntry()) != null)
+                entryCount++;
+                if (entryCount > MAX_ZIP_ENTRIES)
+                    throw new IOException("Too many zip entries");
+                String name = entry.getName();
+                if (name == null)
                 {
-                    entryCount++;
-                    if (entryCount > MAX_ZIP_ENTRIES)
-                        throw new IOException("Too many zip entries");
-                    String name = entry.getName();
-                    if (name == null)
+                    zis.closeEntry();
+                    continue;
+                }
+                name = name.replace('\\', '/');
+                while (name.startsWith("/"))
+                    name = name.substring(1);
+                if (name.isEmpty() || name.equals("__MACOSX") || name.startsWith("__MACOSX/"))
+                {
+                    zis.closeEntry();
+                    continue;
+                }
+                File outFile = new File(destDir, name);
+                String canonicalOutFile = outFile.getCanonicalPath();
+                if (!canonicalOutFile.startsWith(canonicalDestDir))
+                    throw new SecurityException("Zip slip detected: " + name);
+                if (entry.isDirectory())
+                {
+                    if (!outFile.exists() && !outFile.mkdirs())
+                        throw new IOException("Failed to create directory: " + outFile);
+                }
+                else
+                {
+                    File parent = outFile.getParentFile();
+                    if (parent != null && !parent.exists() && !parent.mkdirs())
+                        throw new IOException("Failed to create directory: " + parent);
+                    try (OutputStream out = new FileOutputStream(outFile))
                     {
-                        zis.closeEntry();
-                        continue;
-                    }
-                    name = name.replace('\\', '/');
-                    while (name.startsWith("/"))
-                        name = name.substring(1);
-                    if (name.isEmpty() || name.equals("__MACOSX") || name.startsWith("__MACOSX/"))
-                    {
-                        zis.closeEntry();
-                        continue;
-                    }
-                    File outFile = new File(destDir, name);
-                    String canonicalOutFile = outFile.getCanonicalPath();
-                    if (!canonicalOutFile.startsWith(canonicalDestDir))
-                        throw new SecurityException("Zip slip detected: " + name);
-                    if (entry.isDirectory())
-                    {
-                        if (!outFile.exists() && !outFile.mkdirs())
-                            throw new IOException("Failed to create directory: " + outFile);
-                    }
-                    else
-                    {
-                        File parent = outFile.getParentFile();
-                        if (parent != null && !parent.exists() && !parent.mkdirs())
-                            throw new IOException("Failed to create directory: " + parent);
-                        try (OutputStream out = new FileOutputStream(outFile))
+                        int read;
+                        while ((read = zis.read(buffer)) != -1)
                         {
-                            int read;
-                            while ((read = zis.read(buffer)) != -1)
-                            {
-                                totalBytes += read;
-                                if (totalBytes > MAX_ZIP_UNCOMPRESSED_BYTES)
-                                    throw new IOException("Zip file exceeds maximum allowed size");
-                                out.write(buffer, 0, read);
-                            }
+                            totalBytes += read;
+                            if (totalBytes > MAX_ZIP_UNCOMPRESSED_BYTES)
+                                throw new IOException("Zip file exceeds maximum allowed size");
+                            out.write(buffer, 0, read);
                         }
                     }
-                    zis.closeEntry();
                 }
+                zis.closeEntry();
             }
         }
         return entryCount > 0;

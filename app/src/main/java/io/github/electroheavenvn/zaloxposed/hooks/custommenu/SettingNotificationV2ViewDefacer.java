@@ -51,11 +51,9 @@ import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
 import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeUtils;
 import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeUtils.ThemeInfo;
 import io.github.electroheavenvn.zaloxposed.utilities.Config;
-import io.github.electroheavenvn.zaloxposed.utilities.CoreUtilityHelper;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.ResourceHelper;
@@ -209,7 +207,6 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
             Uri insertedUri = null;
             try
             {
-                byte[] themeData = BilibiliThemeManager.GetThemeData(theme.id(), Integer.parseInt(CoreUtilityHelper.GetCurrentUserID()));
                 String zipName = theme.id() + ".zip";
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                 {
@@ -232,7 +229,7 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
                         {
                             if (os != null)
                             {
-                                zipDirectory(themeDir, os, theme.id() + BilibiliThemeUtils.THEME_FILE_EXT, themeData);
+                                zipDirectory(themeDir, os);
                                 exportedPath = "Download/ZaloXposed/Themes/" + zipName;
                             }
                         }
@@ -246,7 +243,7 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
                     File zipFile = new File(exportDir, zipName);
                     try (OutputStream os = new FileOutputStream(zipFile))
                     {
-                        zipDirectory(themeDir, os, theme.id() + BilibiliThemeUtils.THEME_FILE_EXT, themeData);
+                        zipDirectory(themeDir, os);
                     }
                     exportedPath = zipFile.getAbsolutePath();
                 }
@@ -274,17 +271,17 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
         });
     }
 
-    private static void zipDirectory(File dir, OutputStream outputStream, String themeDataFileName, byte[] themeData) throws IOException
+    private static void zipDirectory(File dir, OutputStream outputStream) throws IOException
     {
         ZipOutputStream zipOutputStream = new ZipOutputStream(outputStream, StandardCharsets.UTF_8);
         File parent = dir.getParentFile();
         String basePath = parent != null ? parent.getAbsolutePath() : dir.getAbsolutePath();
-        addToZip(zipOutputStream, dir, basePath, themeDataFileName, themeData);
+        addToZip(zipOutputStream, dir, basePath);
         zipOutputStream.finish();
         zipOutputStream.flush();
     }
 
-    private static void addToZip(ZipOutputStream zipOutputStream, File file, String basePath, String themeDataFileName, byte[] themeData) throws IOException
+    private static void addToZip(ZipOutputStream zipOutputStream, File file, String basePath) throws IOException
     {
         String entryName = file.getAbsolutePath().substring(basePath.length()).replace(File.separatorChar, '/');
         while (entryName.startsWith("/"))
@@ -299,21 +296,16 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
                 return;
             }
             for (File child : children)
-                addToZip(zipOutputStream, child, basePath, themeDataFileName, themeData);
+                addToZip(zipOutputStream, child, basePath);
             return;
         }
         zipOutputStream.putNextEntry(new ZipEntry(entryName));
-        if (file.getName().equals(themeDataFileName))
-            zipOutputStream.write(themeData);
-        else
+        try (FileInputStream inputStream = new FileInputStream(file))
         {
-            try (FileInputStream inputStream = new FileInputStream(file))
-            {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = inputStream.read(buffer)) != -1)
-                    zipOutputStream.write(buffer, 0, read);
-            }
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = inputStream.read(buffer)) != -1)
+                zipOutputStream.write(buffer, 0, read);
         }
         zipOutputStream.closeEntry();
     }

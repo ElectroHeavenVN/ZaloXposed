@@ -322,14 +322,9 @@ public final class BilibiliThemeUtils
 
     public static void ShowToast(Context context, String message)
     {
-        ShowToast(context, message, Toast.LENGTH_LONG);
-    }
-
-    public static void ShowToast(Context context, String message, int duration)
-    {
         try
         {
-            new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, message, duration).show());
+            new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, message, Toast.LENGTH_LONG).show());
         }
         catch (Exception e) { Logger.e(e); }
     }

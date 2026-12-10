@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -16,20 +17,50 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
+import org.luckypray.dexkit.query.FindMethod;
+import org.luckypray.dexkit.query.enums.StringMatchType;
+import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.result.MethodData;
+
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.List;
 
 import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
 import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
+import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeUtils;
+import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
+import io.github.electroheavenvn.zaloxposed.utilities.S;
 import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 
 public final class BilibiliThemeHook extends BaseJavaHook
 {
     private static final String NAV_BACKDROP_TAG = "zaloxposed_nav_bar_backdrop";
 
+    private static List<String> ALLOWED_PACKAGE_NAMES = List.of(
+        "com.discord",
+        "dev.mantikafasi.manticord",  // MicroCord
+        "dev.vendicated.vencord",   // Vendroid
+        "com.nin0dev.vendroid",   // VendroidEnhanced
+        "cocobo1.pupu.app",  // Kettu
+        "io.apexteam.vencore",   // Voxi
+        "app.revenge",
+        "app.valenced",
+        "dev.shiggy.cord",  // ShiggyCord
+        "com.aliucord",
+        "com.discord.reseam",
+        "com.discord.morphe",
+        "me.lampu.lampcord",
+        "dev.raincord",
+        "io.github.pyoncord.app",   // Bunny
+        "dev.beefers.vendetta"
+    );
+
     @Override
     public void installHooks() throws Throwable
     {
+        installDeepLinkHooks();
         Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
         doHook(onActivityResult, 10, chain ->
         {
@@ -68,6 +99,62 @@ public final class BilibiliThemeHook extends BaseJavaHook
             });
         }
         catch (Throwable t) { Logger.e(t); }
+    }
+
+    private void installDeepLinkHooks()
+    {
+        Method method = DexKitCache.GetMethod("IntentHandlerActivity", () -> bridge.findMethod(FindMethod.create()
+            .matcher(MethodMatcher.create()
+                .declaredClass("com.zing.zalo.ui.IntentHandlerActivity")
+                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                .returnType("void")
+                .paramCount(1)
+                .paramTypes(Intent.class)
+                .addUsingString("android.intent.action.VIEW", StringMatchType.Equals)
+                .addUsingString("ZALO_INTENT_SOURCE", StringMatchType.Equals)
+                .addUsingString("zalo://", StringMatchType.Equals)
+                .addUsingString("http://", StringMatchType.Equals)
+                .addUsingString("tel:", StringMatchType.Equals)
+            )), classLoader);
+        if (method == null)
+            return;
+        doHook(method, chain ->
+        {
+            Intent intent = (Intent)chain.getArg(0);
+            if (intent == null || !"android.intent.action.VIEW".equals(intent.getAction()))
+                return chain.proceed();
+            Uri data = intent.getData();
+            if (data == null || !data.toString().startsWith("https://zalo.me/ElectroHeavenVN/ZaloXposed/install-theme?id="))
+                return chain.proceed();
+            Activity activity = ((Activity)chain.getThisObject());
+            Uri referer = activity.getReferrer();
+            if (referer == null || !"android-app".equals(referer.getScheme()) || referer.getHost() == null || !ALLOWED_PACKAGE_NAMES.contains(referer.getHost()))
+            {
+                Logger.i("Invalid");
+                return chain.proceed();
+            }
+            String themeId = data.getQueryParameter("id");
+            if (BilibiliThemeUtils.IsValidThemeId(themeId))
+            {
+                //TODO: change to our hosted site
+                String themeUrl = "https://electroheavenvn.github.io/api/Zalo/ZaloXposed/BilibiliThemes/" + themeId + ".zip";
+                BilibiliThemeManager.DownloadThemeFromUrl(activity.getApplicationContext(), themeUrl);
+            }
+            else
+            {
+                Logger.e("Invalid theme id in deep link: " + data);
+                BilibiliThemeUtils.ShowToast(activity.getApplicationContext(), S.tr("downloadThemeFailed"));
+            }
+            try
+            {
+                Intent launcherIntent = new Intent().setClassName(activity, "com.zing.zalo.ui.ZaloLauncherActivity");
+                activity.startActivity(launcherIntent);
+            }
+            catch (Throwable t) { Logger.e(t); }
+            activity.setResult(1);
+            activity.finish();
+            return null;
+        });
     }
 
     private static void syncNavBarBackdrop(Activity activity)

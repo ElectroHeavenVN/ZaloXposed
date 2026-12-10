@@ -1,6 +1,7 @@
 package io.github.electroheavenvn.zaloxposed.utilities;
 
 import android.content.Context;
+import android.text.TextUtils;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -18,7 +19,10 @@ public final class CoreUtilityHelper
         try
         {
             loadCoreUtility();
-            return (String)myUserIDField.get(null);
+            String uid = (String)myUserIDField.get(null);
+            if (TextUtils.isEmpty(uid))
+                return "0";
+            return uid;
         }
         catch (Exception e) { Logger.e(e); }
         return "0";
