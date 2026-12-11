@@ -216,10 +216,15 @@ public class ZaloXposedModule extends XposedModule
         catch (Exception e) { Logger.e(e); }
         try
         {
+            long startInitTime = System.currentTimeMillis();
             if (bridge == null)
                 bridge = DexKitBridge.create(param.getApplicationInfo().sourceDir);
             Utils.Init(param.getApplicationInfo(), param.getClassLoader(), bridge);
             ResourceHelper.Init(bridge, param.getClassLoader());
+            SettingsMenu.Init(bridge, param.getClassLoader());
+            long time = System.currentTimeMillis() - startInitTime;
+            if (time > 10)
+                Logger.d("Initialization finished in " + time + "ms");
         }
         catch (Exception e)
         {
@@ -228,14 +233,13 @@ public class ZaloXposedModule extends XposedModule
         }
         Common.setPackageName(param.getPackageName());
         Config.Load();
+        BilibiliThemeManager.Init();
         try
         {
-            BilibiliThemeManager.Init();
             assetManager = AssetManager.class.getDeclaredConstructor().newInstance();
             Method addAssetPath = AssetManager.class.getMethod("addAssetPath", String.class);
             addAssetPath.invoke(assetManager, getModuleApplicationInfo().sourceDir);
             hookDisplayCustomSplash(param.getClassLoader());
-            SettingsMenu.Init(bridge, param.getClassLoader());
             BaseJavaHook.setModule(this);
             BaseNativeHook.setModule(this);
             for (BaseHook hook : hooks)

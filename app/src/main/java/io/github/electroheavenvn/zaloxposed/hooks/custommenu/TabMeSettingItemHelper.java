@@ -77,7 +77,6 @@ public final class TabMeSettingItemHelper
             )), classLoader);
         if (tabMeItemIdClass != null)
             tabMeItemIdEnumClass = tabMeItemIdClass.asSubclass(Enum.class);
-        List<Method> methods;
         // only find GetItemList for disassembling when trackingField is not cached
         if (trackingField == null)
         {

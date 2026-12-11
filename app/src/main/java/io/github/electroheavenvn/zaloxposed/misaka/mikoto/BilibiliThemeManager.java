@@ -63,12 +63,12 @@ public final class BilibiliThemeManager
 
     public static void Init()
     {
-        if (Config.getEnableBilibiliTheme())
-            SetSelectedTheme(Config.getSelectedBilibiliThemeID());
-        else
-            DisableCustomTheme();
         try
         {
+            if (Config.getEnableBilibiliTheme())
+                SetSelectedTheme(Config.getSelectedBilibiliThemeID());
+            else
+                DisableCustomTheme();
             nativeInit(Common.getPackageName());
         }
         catch (Exception e) { Logger.e(e); }

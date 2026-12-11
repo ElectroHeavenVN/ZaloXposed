@@ -19,22 +19,9 @@ public class SilentTypingHook extends BaseJavaHook
     @Override
     public void installHooks() throws Throwable
     {
-        List<Method> methods = DexKitCache.GetMethods("SilentTyping_1_Old", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-                .returnType("void")
-                .paramCount(4)
-                .paramTypes("java.lang.String", "int", "boolean", "boolean")
-                .addUsingString("MessageRepository", StringMatchType.Equals)
-                .addUsingNumber(10000)
-                .addUsingNumber(3000)
-                .addUsingNumber(3600001)
-            )), classLoader);
-        if (methods.isEmpty())
-        {
-            //261201
-            methods = DexKitCache.GetMethods("SilentTyping_1", () -> bridge.findMethod(FindMethod.create()
-                .matcher(MethodMatcher.create()
+        List<Method> methods = DexKitCache.GetMethods("SilentTyping_1", () -> bridge.findMethod(FindMethod.create()
+            .matcher(MethodMatcher.create().anyOf(
+                MethodMatcher.create()
                     .modifiers(Modifier.PUBLIC | Modifier.FINAL)
                     .returnType("void")
                     .paramCount(2)
@@ -43,8 +30,18 @@ public class SilentTypingHook extends BaseJavaHook
                     .addUsingNumber(10000)
                     .addUsingNumber(3000)
                     .addUsingNumber(3600001)
-                )), classLoader);
-        }
+                ,
+                MethodMatcher.create()
+                    .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                    .returnType("void")
+                    .paramCount(4)
+                    .paramTypes("java.lang.String", "int", "boolean", "boolean")
+                    .addUsingString("MessageRepository", StringMatchType.Equals)
+                    .addUsingNumber(10000)
+                    .addUsingNumber(3000)
+                    .addUsingNumber(3600001)
+                )
+            )), classLoader);
         if (methods.isEmpty())
             return;
         for (Method method : methods)
