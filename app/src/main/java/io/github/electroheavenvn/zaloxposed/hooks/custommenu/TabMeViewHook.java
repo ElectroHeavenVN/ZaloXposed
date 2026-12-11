@@ -1,6 +1,10 @@
 package io.github.electroheavenvn.zaloxposed.hooks.custommenu;
 
+import android.annotation.SuppressLint;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import org.luckypray.dexkit.query.FindClass;
 import org.luckypray.dexkit.query.FindField;
@@ -17,28 +21,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.electroheavenvn.zaloxposed.MorpheConstants;
-import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
 import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
 import io.github.electroheavenvn.zaloxposed.hooks.ResourceHook;
 import io.github.electroheavenvn.zaloxposed.settingsmenu.SettingItemID;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
+import io.github.electroheavenvn.zaloxposed.utilities.ResourceHelper;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.S;
 import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 
 public class TabMeViewHook extends BaseJavaHook
 {
-    private static final String CUSTOM_ITEM_MARKER = "zalo_xposed_settings";
-    private static final int CUSTOM_DRAWABLE_ID = -239491;
-
+    private static final String ZALOXPOSED_SETTINGS_1ST_ENTRYPOINT_MARKER = "zalo_xposed_settings";
+    private static final int ZALOXPOSED_SETTINGS_MENU_ICON_DRAWABLE_ID = -666777;
+    private static final int ZALOXPOSED_SETTINGS_2ND_ENTRYPOINT_ITEM_ID = 0x67676767;
     private static Method openView;
     private static Field activityHost;
+    @SuppressLint("StaticFieldLeak")
+    private static View backupEntryButton;
+    @SuppressLint("StaticFieldLeak")
+    private static View settingsButton;
 
     @Override
     @SuppressWarnings("unchecked")
     public void installHooks() throws Throwable
     {
-        ResourceHook.map(CUSTOM_DRAWABLE_ID, "extension_24px", "zds_oic_premium_crown_color_24");
+        ResourceHook.map(ZALOXPOSED_SETTINGS_MENU_ICON_DRAWABLE_ID, "extension_24px", "zds_oic_premium_crown_color_24");
         Class<?> tabMeViewClass = Class.forName("com.zing.zalo.ui.maintab.me.TabMeView", false, classLoader);
         Class<?> zaloViewActionBar = DexKitCache.GetClass("ZaloXposedSettings_ZaloViewActionBar", () -> bridge.findClass(FindClass.create()
             .matcher(ClassMatcher.create()
@@ -80,6 +88,7 @@ public class TabMeViewHook extends BaseJavaHook
             )), classLoader);
         if (openView == null)
             return;
+        installTopSearchBarBackupEntry();
         List<Method> methods = DexKitCache.GetMethods("ZaloXposedSettings_TabMeView_EnableFullZInstant", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.maintab.me.TabMeView")
@@ -95,9 +104,7 @@ public class TabMeViewHook extends BaseJavaHook
             return;
         }
         for (Method method : methods)
-        {
             doHook(method, 10, chain -> false);
-        }
         methods = DexKitCache.GetMethods("ZaloXposedSettings_TabMeView_GetItemList", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.maintab.me.TabMeView")
@@ -128,7 +135,7 @@ public class TabMeViewHook extends BaseJavaHook
                     for (Object item : items)
                     {
                         if (item != null && item.toString().contains("SettingData(id=")
-                            && CUSTOM_ITEM_MARKER.equals(TabMeSettingItemHelper.GetTracking(item)))
+                            && ZALOXPOSED_SETTINGS_1ST_ENTRYPOINT_MARKER.equals(TabMeSettingItemHelper.GetTracking(item)))
                             return items;
                     }
                     for (int i = items.size() - 1; i >= 0; i--)
@@ -139,9 +146,9 @@ public class TabMeViewHook extends BaseJavaHook
                         separatorItem = Utils.Clone(item);
                         break;
                     }
-                    Object customItem = TabMeSettingItemHelper.CreateNew(SettingItemID.PRIVACY, CUSTOM_DRAWABLE_ID, moduleName);
+                    Object customItem = TabMeSettingItemHelper.CreateNew(SettingItemID.PRIVACY, ZALOXPOSED_SETTINGS_MENU_ICON_DRAWABLE_ID, moduleName);
                     TabMeSettingItemHelper.SetDescription(customItem, S.tr("moduleSettingsDesc", moduleName));
-                    TabMeSettingItemHelper.SetTracking(customItem, CUSTOM_ITEM_MARKER);
+                    TabMeSettingItemHelper.SetTracking(customItem, ZALOXPOSED_SETTINGS_1ST_ENTRYPOINT_MARKER);
                     items.add(2, customItem);
                     items.add(3, separatorItem);
                     return items;
@@ -173,7 +180,7 @@ public class TabMeViewHook extends BaseJavaHook
                 return chain.proceed();
             try
             {
-                if (!CUSTOM_ITEM_MARKER.equals(TabMeSettingItemHelper.GetTracking(tabMeItem)))
+                if (!ZALOXPOSED_SETTINGS_1ST_ENTRYPOINT_MARKER.equals(TabMeSettingItemHelper.GetTracking(tabMeItem)))
                     return chain.proceed();
                 Object tabMeViewInst = null;
                 for (Field field : onClick.getDeclaringClass().getFields())
@@ -216,6 +223,102 @@ public class TabMeViewHook extends BaseJavaHook
             if (ZaloXposedSettingsMenu.isOpening || ZaloXposedSettingsMenu.isOpenSettingMenu)
                 return null;
             return chain.proceed();
+        });
+    }
+
+    private void installTopSearchBarBackupEntry() throws Throwable
+    {
+        int menuItemLayout = ResourceHelper.GetLayout("action_menu_item_layout");
+        if (menuItemLayout == 0)
+        {
+            Logger.e("Backup entry: cannot resolve action_menu_item_layout");
+            return;
+        }
+        Method addItem = DexKitCache.GetMethod("ZaloXposedSettings_ActionBarMenu_AddItem", () -> bridge.findMethod(FindMethod.create()
+            .matcher(MethodMatcher.create()
+                .declaredClass("com.zing.zalo.zview.actionbar.ActionBarMenu")
+                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                .returnType("com.zing.zalo.zview.actionbar.ActionBarMenuItem")
+                .paramCount(3)
+                .paramTypes("int", "int", "int")
+                .addUsingNumber(48.0f)
+                .addInvoke("Landroid/view/View;->getContext()Landroid/content/Context;")
+            )), classLoader);
+        if (addItem == null)
+            return;
+        Method onCreateActionBarMenu = DexKitCache.GetMethod("ZaloXposedSettings_MainTabView_OnCreateActionBarMenu", () -> bridge.findMethod(FindMethod.create()
+            .matcher(MethodMatcher.create()
+                .declaredClass("com.zing.zalo.ui.maintab.MainTabView")
+                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                .returnType("void")
+                .paramCount(1)
+                .paramTypes("com.zing.zalo.zview.actionbar.ActionBarMenu")
+                .usingNumbers(12.0f, 12, 26)
+                .addUsingField(FieldMatcher.create().name("action_menu_item_layout"))
+                .addUsingField(FieldMatcher.create().name("action_bar_new_post_btn"))
+                .addUsingField(FieldMatcher.create().name("action_bar_new_chat_btn"))
+                .addUsingField(FieldMatcher.create().name("action_bar_add_friend_btn"))
+                .addUsingField(FieldMatcher.create().name("action_bar_qrcode"))
+                .addUsingField(FieldMatcher.create().name("action_bar_group_call_btn"))
+                .addUsingField(FieldMatcher.create().name("action_bar_menu_notification_item"))
+                .addInvoke("Landroid/view/View;->setVisibility(I)V")
+                .addInvoke("Landroid/view/View;->setId(I)V")
+                .addInvoke("Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V")
+            )), classLoader);
+        if (onCreateActionBarMenu == null)
+            return;
+        doHook(onCreateActionBarMenu, 10, chain ->
+        {
+            Object result = chain.proceed();
+            try
+            {
+                Object mainTabView = chain.getThisObject();
+                ViewGroup actionBarMenu = (ViewGroup)chain.getArg(0);
+                if (actionBarMenu == null)
+                    return result;
+                if (actionBarMenu.findViewWithTag(ZALOXPOSED_SETTINGS_2ND_ENTRYPOINT_ITEM_ID) != null)
+                    return result;
+                View view = actionBarMenu.findViewWithTag(5);
+                if (view == null)
+                    return result;
+                settingsButton = view;
+                FrameLayout item = (FrameLayout)addItem.invoke(actionBarMenu, ZALOXPOSED_SETTINGS_2ND_ENTRYPOINT_ITEM_ID, menuItemLayout, ZALOXPOSED_SETTINGS_MENU_ICON_DRAWABLE_ID);
+                if (item == null)
+                    return result;
+                backupEntryButton = item;
+                int gearIndex = actionBarMenu.indexOfChild(settingsButton);
+                actionBarMenu.removeView(backupEntryButton);
+                actionBarMenu.addView(backupEntryButton, gearIndex + 1);
+                backupEntryButton.setVisibility(settingsButton.getVisibility());
+                backupEntryButton.setOnClickListener(v ->
+                {
+                    try
+                    {
+                        Object activityHostInst = activityHost.get(mainTabView);
+                        if (activityHostInst == null)
+                            return;
+                        ZaloXposedSettingsMenu.isOpening = true;
+                        Class<?> settingV2ViewClass = Class.forName("com.zing.zalo.ui.settings.SettingV2View", false, classLoader);
+                        openView.invoke(activityHostInst, settingV2ViewClass, null, 1);
+                    }
+                    catch (Throwable t) { Logger.e(t); }
+                });
+            }
+            catch (Throwable t) { Logger.e(t); }
+            return result;
+        });
+        doHook(View.class.getDeclaredMethod("setVisibility", int.class), 10, chain ->
+        {
+            Object result = chain.proceed();
+            try
+            {
+                if (chain.getThisObject() != settingsButton || backupEntryButton == null)
+                    return result;
+                int visibility = (Integer)chain.getArg(0);
+                backupEntryButton.setVisibility(visibility);
+            }
+            catch (Throwable t) { Logger.e(t); }
+            return result;
         });
     }
 }
