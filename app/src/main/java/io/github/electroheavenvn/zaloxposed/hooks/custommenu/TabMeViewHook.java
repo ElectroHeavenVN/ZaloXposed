@@ -125,10 +125,16 @@ public class TabMeViewHook extends BaseJavaHook
                     String moduleName = MorpheConstants.getModuleName();
                     Object separatorItem = null;
                     ArrayList<Object> items = (ArrayList<Object>)result;
+                    for (Object item : items)
+                    {
+                        if (item != null && item.toString().contains("SettingData(id=")
+                            && CUSTOM_ITEM_MARKER.equals(TabMeSettingItemHelper.GetTracking(item)))
+                            return items;
+                    }
                     for (int i = items.size() - 1; i >= 0; i--)
                     {
                         Object item = items.get(i);
-                        if (item.toString().contains("SettingData(id="))
+                        if (item == null || item.toString().contains("SettingData(id="))
                             continue;
                         separatorItem = Utils.Clone(item);
                         break;
