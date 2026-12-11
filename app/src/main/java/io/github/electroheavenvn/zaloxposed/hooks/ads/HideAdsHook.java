@@ -119,12 +119,13 @@ public class HideAdsHook extends BaseJavaHook
                 if (!Config.getBlockAdsEndpoints())
                     return value;
                 String endpoint = value.toString();
+                //203.0.113.1: TEST-NET-3
                 // https://ads-platform.zalo.me/zpads/inboxnative/getads
                 if (endpoint.contains("/zpads/"))
-                    return "";
+                    return "https://203.0.113.1/abc";
                 //https://group.api.zaloapp.com/group/ads
                 if (endpoint.contains("/group/ads"))
-                    return "";
+                    return "https://203.0.113.1/abc";
                 return value;
             });
         }
