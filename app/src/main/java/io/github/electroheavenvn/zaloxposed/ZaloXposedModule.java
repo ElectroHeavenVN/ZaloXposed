@@ -169,6 +169,18 @@ public class ZaloXposedModule extends XposedModule
                     ((ViewGroup)decor).addView(customSplash, lp);
                 }
                 catch (Throwable t) { Logger.e(t); }
+                new Handler(Looper.getMainLooper()).postDelayed(()->
+                {
+                    try
+                    {
+                        if (customSplash != null && customSplash.getParent() != null)
+                        {
+                            ((ViewGroup)customSplash.getParent()).removeView(customSplash);
+                            customSplash = null;
+                        }
+                    }
+                    catch (Throwable ignored) { }
+                }, 2000);
             }
             customSplashShown = true;
             return result;
