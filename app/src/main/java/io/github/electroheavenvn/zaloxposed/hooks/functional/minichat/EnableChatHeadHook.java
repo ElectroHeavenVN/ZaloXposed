@@ -56,7 +56,6 @@ public class EnableChatHeadHook extends BaseJavaHook
     {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
             return;
-        fixMiniChatAndroid13();
         // Very long method that do something with JSON data, related to domains
         Method targetMethod = DexKitCache.GetMethod("EnableChatHead_ClassContainsChatHeadUnavailableConfig", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
@@ -115,6 +114,25 @@ public class EnableChatHeadHook extends BaseJavaHook
             return result;
         });
         loadFields();
+        List<Method> methods = DexKitCache.GetMethods("EnableChatHead_SettingEnableChatHeadServer", () -> bridge.findMethod(FindMethod.create()
+            .matcher(MethodMatcher.create()
+                .returnType("boolean")
+                .modifiers(Modifier.PUBLIC | Modifier.STATIC)
+                .paramCount(0)
+                .addUsingString("SETTING_ENABLE_CHAT_HEAD_SERVER", StringMatchType.Equals)
+            )), classLoader);
+        if (methods.isEmpty())
+            Logger.e("Target method not found 11");
+        for (Method method : methods)
+            doHook(method, chain -> !Config.getEnableChatHead() ? chain.proceed() : Boolean.valueOf(true));
+    }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
+    {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
+            return;
+        fixMiniChatAndroid13();
         doInstallSpoofHook(new SpoofAndroidVersionCheckFields());
     }
 
@@ -134,9 +152,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 1");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_2", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.maintab.MainTabView")
@@ -152,9 +168,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 2");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_3", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.maintab.group.GroupTabView")
@@ -175,9 +189,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 3");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_4", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.maintab.group.GroupTabView")
@@ -191,9 +203,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 4");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_5", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.maintab.msg.MessagesView")
@@ -209,9 +219,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 5");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_6", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.maintab.msg.TabMsgContextMenuView")
@@ -224,9 +232,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 6");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_7", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .returnType("boolean")
@@ -242,9 +248,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 7");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_8", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .returnType("void")
@@ -256,9 +260,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 8");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_9", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .returnType("boolean")
@@ -274,26 +276,7 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 9");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
-        // 13(12 now) already included the same method
-        // methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_10", () -> bridge.findMethod(FindMethod.create()
-        //     .matcher(MethodMatcher.create()
-        //         .name("run")
-        //         .returnType("void")
-        //         .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-        //         .paramCount(0)
-        //         .addUsingString("MAIN_CHAT_HEAD", StringMatchType.Equals)
-        //         .addUsingString("MiniChatController", StringMatchType.Equals)
-        //         .addUsingField(FieldMatcher.create().name("logo_zalo_chathead"))
-        //     )), classLoader);
-        // if (methods.isEmpty())
-        //     Logger.e("Target method not found 10");
-        // for (Method method : methods)
-        // {
-        //        //     doHook(method, spoofHook);
-        // }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_10", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass(ClassMatcher.create()
@@ -317,28 +300,8 @@ public class EnableChatHeadHook extends BaseJavaHook
         if (methods.isEmpty())
             Logger.e("Target method not found 10");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
         methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_11", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .returnType("boolean")
-                .modifiers(Modifier.PUBLIC | Modifier.STATIC)
-                .paramCount(0)
-                .addUsingString("SETTING_ENABLE_CHAT_HEAD_SERVER", StringMatchType.Equals)
-            )), classLoader);
-        if (methods.isEmpty())
-            Logger.e("Target method not found 11");
-        for (Method method : methods)
-        {
-            doHook(method, chain ->
-            {
-                if (!Config.getEnableChatHead())
-                    return chain.proceed();
-                return true;
-            });
-        }
-        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_12", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .name("run")
                 .returnType("void")
@@ -354,12 +317,10 @@ public class EnableChatHeadHook extends BaseJavaHook
                 .addInvoke("Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z")
             )), classLoader);
         if (methods.isEmpty())
-            Logger.e("Target method not found 12");
+            Logger.e("Target method not found 11");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
-        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_13", () -> bridge.findMethod(FindMethod.create()
+        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_12", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .name("run")
                 .returnType("void")
@@ -370,30 +331,25 @@ public class EnableChatHeadHook extends BaseJavaHook
                 .addUsingField(FieldMatcher.create().declaredClass("com.zing.zalo.ui.WebViewMPActivity").name("Companion"))
             )), classLoader);
         if (methods.isEmpty())
-            Logger.e("Target method not found 13");
+            Logger.e("Target method not found 12");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
-        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_14", () -> bridge.findMethod(FindMethod.create()
+        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_13", () -> bridge.findMethod(FindMethod.create()
         .matcher(MethodMatcher.create()
             .name("run")
             .returnType("void")
             .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-            .paramCount(0) 
+            .paramCount(0)
             .addInvoke("Landroid/widget/Toast;->show()V")
             .addInvoke("Landroid/view/LayoutInflater;->from(Landroid/content/Context;)Landroid/view/LayoutInflater;")
             .addUsingField(FieldMatcher.create(isAdr10OrOld))
             .addUsingField(FieldMatcher.create().declaredClass("com.zing.zalo.comm.chathead.bubblechat.ui.ZaloBubbleActivity").name("Companion"))
         )), classLoader);
         if (methods.isEmpty())
-            Logger.e("Target method not found 14");
+            Logger.e("Target method not found 13");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
-
-        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_15", () -> bridge.findMethod(FindMethod.create()
+        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_14", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.settings.SettingMessageView")
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
@@ -402,12 +358,10 @@ public class EnableChatHeadHook extends BaseJavaHook
                 .paramTypes("android.view.LayoutInflater", "android.view.ViewGroup", "android.os.Bundle")
             )), classLoader);
         if (methods.isEmpty())
-            Logger.e("Target method not found 15");
+            Logger.e("Target method not found 14");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
-        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_16", () -> bridge.findMethod(FindMethod.create()
+        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_15", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .modifiers(Modifier.PUBLIC)
                 .returnType("int")
@@ -422,12 +376,10 @@ public class EnableChatHeadHook extends BaseJavaHook
                 .addUsingNumber(1024)
             )), classLoader);
         if (methods.isEmpty())
-            Logger.e("Target method not found 16");
+            Logger.e("Target method not found 15");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
-        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_17", () -> bridge.findMethod(FindMethod.create()
+        methods = DexKitCache.GetMethods("EnableChatHead_SpoofHook_16", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .modifiers(Modifier.PUBLIC)
                 .returnType("boolean")
@@ -451,11 +403,9 @@ public class EnableChatHeadHook extends BaseJavaHook
                     .addUsingNumber(103))
             )), classLoader);
         if (methods.isEmpty())
-            Logger.e("Target method not found 17");
+            Logger.e("Target method not found 16");
         for (Method method : methods)
-        {
             doHook(method, spoofHook);
-        }
 
         Method method = Class.forName("com.zing.zalo.ui.maintab.group.GroupTabView", false, classLoader).getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
         doHook(method, spoofHook);

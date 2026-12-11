@@ -47,4 +47,7 @@ public class EnableLabelHook extends BaseJavaHook
             });
         }
     }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable { }
 }

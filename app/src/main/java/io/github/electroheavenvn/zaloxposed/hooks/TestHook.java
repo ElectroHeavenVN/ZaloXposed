@@ -101,4 +101,10 @@ public class TestHook extends BaseJavaHook
         //     return result;
         // });
     }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
+    {
+
+    }
 }

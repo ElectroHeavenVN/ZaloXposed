@@ -16,7 +16,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.Toast;
 
-import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
 import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
 import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
 import io.github.electroheavenvn.zaloxposed.utilities.ChecksumFileHelper;
@@ -50,23 +49,9 @@ public class CustomBackgroundHook extends BaseJavaHook
     @Override
     public void installHooks() throws Throwable
     {
-        Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
-        doHook(onActivityResult, 10, chain ->
-        {
-            int requestCode = (int)chain.getArg(0);
-            if (requestCode != REQUEST_CODE_PICK_BACKGROUND)
-                return chain.proceed();
-            int resultCode = (int)chain.getArg(1);
-            Intent data = (Intent)chain.getArg(2);
-            Activity activity = (Activity)chain.getThisObject();
-            if (resultCode == Activity.RESULT_OK && data != null)
-                handlePickedImages(activity, data);
-            return null;
-        });
-        Class<?> msgViewCls = Class.forName("com.zing.zalo.ui.maintab.MainTabView", false, classLoader);
         List<Method> methods = DexKitCache.GetMethods("CustomBackground_1", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
-                .declaredClass(msgViewCls)
+                .declaredClass("com.zing.zalo.ui.maintab.MainTabView")
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
                 .returnType("android.view.View")
                 .paramCount(3)
@@ -114,16 +99,22 @@ public class CustomBackgroundHook extends BaseJavaHook
         }
     }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    private static File getCustomBgDir()
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
-        String base = Utils.GetZaloXposedDir();
-        if (base.isEmpty())
+        Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
+        doHook(onActivityResult, 10, chain ->
+        {
+            int requestCode = (int)chain.getArg(0);
+            if (requestCode != REQUEST_CODE_PICK_BACKGROUND)
+                return chain.proceed();
+            int resultCode = (int)chain.getArg(1);
+            Intent data = (Intent)chain.getArg(2);
+            Activity activity = (Activity)chain.getThisObject();
+            if (resultCode == Activity.RESULT_OK && data != null)
+                handlePickedImages(activity, data);
             return null;
-        File dir = new File(base, "bg");
-        if (!dir.exists())
-            dir.mkdirs();
-        return dir.isDirectory() ? dir : null;
+        });
     }
 
     public static void PickImages(Context context)
@@ -161,25 +152,6 @@ public class CustomBackgroundHook extends BaseJavaHook
         }
     }
 
-    public static int getCustomImageCount()
-    {
-        File dir = getCustomBgDir();
-        File[] files = null;
-        if (dir != null)
-            files = dir.listFiles((d, name) -> isImageFile(name));
-        if (files == null)
-            return 0;
-        return files.length;
-    }
-
-    private static boolean isImageFile(String name)
-    {
-        if (name == null)
-            return false;
-        String lower = name.toLowerCase();
-        return lower.endsWith(".img") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp");
-    }
-
     public static void ClearImages(Context context)
     {
         int deleted = 0;
@@ -200,6 +172,37 @@ public class CustomBackgroundHook extends BaseJavaHook
         }
         catch (Exception e) { Logger.e(e); }
         toast(context, S.tr("bgImagesCleared", deleted));
+    }
+
+    public static int GetCustomImageCount()
+    {
+        File dir = getCustomBgDir();
+        File[] files = null;
+        if (dir != null)
+            files = dir.listFiles((d, name) -> isImageFile(name));
+        if (files == null)
+            return 0;
+        return files.length;
+    }
+
+    @SuppressWarnings("ResultOfMethodCallIgnored")
+    private static File getCustomBgDir()
+    {
+        String base = Utils.GetZaloXposedDir();
+        if (base.isEmpty())
+            return null;
+        File dir = new File(base, "bg");
+        if (!dir.exists())
+            dir.mkdirs();
+        return dir.isDirectory() ? dir : null;
+    }
+
+    private static boolean isImageFile(String name)
+    {
+        if (name == null)
+            return false;
+        String lower = name.toLowerCase();
+        return lower.endsWith(".img") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp");
     }
 
     private static void handlePickedImages(Context context, Intent data)
@@ -237,7 +240,6 @@ public class CustomBackgroundHook extends BaseJavaHook
         }
         toast(context, uris.isEmpty() ? S.tr("bgImagesFailed") : S.tr("bgImagesAdded", added, skipped));
     }
-
 
     private static Activity findActivity(Context context)
     {

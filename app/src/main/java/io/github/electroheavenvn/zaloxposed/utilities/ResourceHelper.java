@@ -34,7 +34,6 @@ public final class ResourceHelper
         resourceClasses.clear();
         resourceClassesByType.clear();
         resourceMapByType.clear();
-        initDefaultTypeMappings();
         try
         {
             List<Class<?>> candidates = DexKitCache.GetClasses("ResourceHelper_Candidates", () -> bridge.findClass(FindClass.create()
@@ -454,30 +453,36 @@ public final class ResourceHelper
         typeNameToTypeId.put(lower, typeByte);
     }
 
+    private static void registerTypeAlreadyLower(int typeByte, String typeName)
+    {
+        typeIdToTypeName.put(typeByte, typeName);
+        typeNameToTypeId.put(typeName, typeByte);
+    }
+
     private static void initDefaultTypeMappings()
     {
-        registerType(0x01, "anim");
-        registerType(0x02, "animator");
-        registerType(0x03, "interpolator");
-        registerType(0x04, "attr");
-        registerType(0x05, "bool");
-        registerType(0x06, "color");
-        registerType(0x07, "dimen");
-        registerType(0x08, "drawable");
-        registerType(0x09, "id");
-        registerType(0x0a, "integer");
-        registerType(0x0b, "interpolator");
-        registerType(0x0c, "layout");
-        registerType(0x0d, "menu");
-        registerType(0x0e, "mipmap");
-        registerType(0x0f, "navigation");
-        registerType(0x10, "plurals");
-        registerType(0x11, "raw");
-        registerType(0x12, "string");
-        registerType(0x13, "style");
-        registerType(0x14, "styleable");
-        registerType(0x15, "transition");
-        registerType(0x16, "xml");
+        registerTypeAlreadyLower(0x01, "anim");
+        registerTypeAlreadyLower(0x02, "animator");
+        registerTypeAlreadyLower(0x03, "interpolator");
+        registerTypeAlreadyLower(0x04, "attr");
+        registerTypeAlreadyLower(0x05, "bool");
+        registerTypeAlreadyLower(0x06, "color");
+        registerTypeAlreadyLower(0x07, "dimen");
+        registerTypeAlreadyLower(0x08, "drawable");
+        registerTypeAlreadyLower(0x09, "id");
+        registerTypeAlreadyLower(0x0a, "integer");
+        registerTypeAlreadyLower(0x0b, "interpolator");
+        registerTypeAlreadyLower(0x0c, "layout");
+        registerTypeAlreadyLower(0x0d, "menu");
+        registerTypeAlreadyLower(0x0e, "mipmap");
+        registerTypeAlreadyLower(0x0f, "navigation");
+        registerTypeAlreadyLower(0x10, "plurals");
+        registerTypeAlreadyLower(0x11, "raw");
+        registerTypeAlreadyLower(0x12, "string");
+        registerTypeAlreadyLower(0x13, "style");
+        registerTypeAlreadyLower(0x14, "styleable");
+        registerTypeAlreadyLower(0x15, "transition");
+        registerTypeAlreadyLower(0x16, "xml");
     }
 
     static

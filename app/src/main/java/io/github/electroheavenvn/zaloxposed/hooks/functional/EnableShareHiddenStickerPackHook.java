@@ -35,7 +35,10 @@ public class EnableShareHiddenStickerPackHook extends BaseJavaHook
     static Method toJsonMethod = null;
 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {  
         Config.addOnConfigChangedListener((key, oldValue, newValue) ->
         {

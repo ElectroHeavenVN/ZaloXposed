@@ -17,7 +17,10 @@ import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 public class BlockSendSeenHook extends BaseJavaHook
 {
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         List<Method> methods = DexKitCache.GetMethods("BlockSendSeen_1", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()

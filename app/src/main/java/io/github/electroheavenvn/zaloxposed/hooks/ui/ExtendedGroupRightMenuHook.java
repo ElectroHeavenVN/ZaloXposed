@@ -20,9 +20,12 @@ import java.util.List;
 
 public class ExtendedGroupRightMenuHook extends BaseJavaHook
 {
+    @Override
+    public void installHooks() throws Throwable { }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     @Override
-    public void installHooks() throws Throwable
+    public void installHooksOnWorkerThread() throws Throwable
     {
         List<Method> methods = DexKitCache.GetMethods("ExtendedGroupRightMenu_GetItems", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()

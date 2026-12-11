@@ -17,7 +17,10 @@ import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 public class EnableE2EEHook extends BaseJavaHook
 {
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         List<Method> methods;
         // methods = DexKitCache.GetMethods("EnableE2EE_1", () -> bridge.findMethod(FindMethod.create()

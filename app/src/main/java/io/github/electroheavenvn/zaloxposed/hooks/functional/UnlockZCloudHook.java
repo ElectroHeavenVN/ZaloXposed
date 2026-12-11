@@ -18,7 +18,10 @@ import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 public class UnlockZCloudHook extends BaseJavaHook
 {
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         Method targetMethod = DexKitCache.GetMethod("UnlockZCloud_SMLZCloudSubscription_GetZCloudPlan", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()

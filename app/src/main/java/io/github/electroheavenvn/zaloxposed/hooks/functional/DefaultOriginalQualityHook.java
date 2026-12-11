@@ -22,10 +22,12 @@ import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 public class DefaultOriginalQualityHook extends BaseJavaHook
 {
     private static Field cameraInputQuality;
-    // private static Field cameraInputMode;
 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         Method getCurrentQuality = DexKitCache.GetMethod("DefaultOriginalQuality_GetCurrentQuality", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
@@ -139,10 +141,7 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
             args[2] = args[3] = true;
             return chain.proceed(args);
         });
-        // force real original image from camera (disable compression)
         cameraInputQuality = DexKitCache.GetFieldRaw("DefaultOriginalQuality_CameraInputParams_Quality", classLoader);
-        //cameraInputMode = DexKitCache.GetFieldRaw("DefaultOriginalQuality_CameraInputParams_Mode", classLoader);
-        // if (cameraInputQuality == null || cameraInputMode == null)
         if (cameraInputQuality == null)
         {
             List<MethodData> methodDataList = bridge.findMethod(FindMethod.create()
@@ -177,19 +176,11 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                 {
                     cameraInputQuality = intField;
                     DexKitCache.SetFieldRaw("DefaultOriginalQuality_CameraInputParams_Quality", cameraInputQuality);
-                    // continue;
                     break;
                 }
-                // if (7 == intField.getInt(cameraInputParams))
-                // {
-                //     cameraInputMode = intField;
-                //     DexKitCache.SetFieldRaw("DefaultOriginalQuality_CameraInputParams_Mode", cameraInputQuality);
-                //     continue;
-                // }
                 intField.setAccessible(accessible);
             }
         }
-        // if (cameraInputQuality == null || cameraInputMode == null)
         if (cameraInputQuality == null)
             return;
         Method loadFromCameraInputParams = DexKitCache.GetMethod("DefaultOriginalQuality_SendImageFromCamera", () -> bridge.findMethod(FindMethod.create()
@@ -212,7 +203,6 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
             Object inputParams = chain.getArg(0);
             if (inputParams == null)
                 return chain.proceed();
-            // if (1 == cameraInputMode.getInt(inputParams))
             cameraInputQuality.setInt(inputParams, 5);
             return chain.proceed(new Object[] { inputParams });
         });
@@ -239,16 +229,5 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
             args[2] = args[3] = true;
             return chain.proceed(args);
         });
-        // Method v5 = Class.forName("vrv", false, classLoader).getDeclaredMethod("V5", Intent.class, int.class);
-        //        // doHook(v5, chain ->
-        // {
-        //     Intent intent = (Intent)chain.getArg(0);
-        //     if (intent != null)
-        //     {
-        //         intent.putExtra("extra_result_is_hd", true);
-        //         intent.putExtra("extra_result_is_original", true);
-        //     }
-        //     return chain.proceed();
-        // });
     }
 }

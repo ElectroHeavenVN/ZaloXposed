@@ -388,4 +388,7 @@ public class ResourceHook extends BaseJavaHook
         catch (Throwable t) { Logger.e(t); }
         return null;
     }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable { }
 }

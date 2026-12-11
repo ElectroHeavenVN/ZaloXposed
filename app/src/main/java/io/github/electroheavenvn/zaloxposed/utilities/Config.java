@@ -7,8 +7,8 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import io.github.electroheavenvn.zaloxposed.MorpheConstants;
 
@@ -21,7 +21,8 @@ public final class Config
         void onConfigChanged(String key, Object oldValue, Object newValue);
     }
 
-    private static final List<OnConfigChangedListener> listeners = new ArrayList<>();
+    private static final Object LOCK = new Object();
+    private static final List<OnConfigChangedListener> listeners = new CopyOnWriteArrayList<>();
 
     private static File file = null;
 
@@ -29,14 +30,18 @@ public final class Config
 
     public static File getConfigFile()
     {
-        if (file == null)
-            file = new File(Utils.GetZaloXposedDir(), "config.json");
-        return file;
+        synchronized (LOCK)
+        {
+            if (file == null)
+                file = new File(Utils.GetZaloXposedDir(), "config.json");
+            return file;
+        }
     }
 
     public static void addOnConfigChangedListener(OnConfigChangedListener listener)
     {
-        listeners.add(listener);
+        if (listener != null)
+            listeners.add(listener);
     }
 
     public static void removeOnConfigChangedListener(OnConfigChangedListener listener)
@@ -58,59 +63,74 @@ public final class Config
 
     public static void Load()
     {
-        try
+        synchronized (LOCK)
         {
-            File configFile = getConfigFile();
-            if (!configFile.exists())
+            try
             {
-                File parent = configFile.getParentFile();
-                if (parent != null && !parent.exists())
-                    parent.mkdirs();
-                FileWriter fw = new FileWriter(configFile);
-                fw.write("{}");
-                fw.close();
+                File configFile = getConfigFile();
+                if (!configFile.exists())
+                {
+                    File parent = configFile.getParentFile();
+                    if (parent != null && !parent.exists())
+                        parent.mkdirs();
+                    try (FileWriter fw = new FileWriter(configFile))
+                    {
+                        fw.write("{}");
+                    }
+                }
+                StringBuilder content = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new FileReader(configFile)))
+                {
+                    String line;
+                    while ((line = reader.readLine()) != null)
+                        content.append(line).append("\n");
+                }
+                config = new JSONObject(content.toString());
             }
-            StringBuilder content = new StringBuilder();
-            BufferedReader reader = new BufferedReader(new FileReader(configFile));
-            String line;
-            while ((line = reader.readLine()) != null)
-                content.append(line).append("\n");
-            reader.close();
-            config = new JSONObject(content.toString());
+            catch (Exception e) { Logger.e(e); }
         }
-        catch (Exception e) { Logger.e(e); }
     }
 
     public static void Reset()
     {
-        config = new JSONObject();
-        save();
+        synchronized (LOCK)
+        {
+            config = new JSONObject();
+            save();
+        }
     }
 
     private static void save()
     {
-        try
+        synchronized (LOCK)
         {
-            File configFile = getConfigFile();
-            File parent = configFile.getParentFile();
-            if (parent != null && !parent.exists())
-                parent.mkdirs();
-            FileWriter fw = new FileWriter(configFile);
-            fw.write(config.toString());
-            fw.close();
+            try
+            {
+                File configFile = getConfigFile();
+                File parent = configFile.getParentFile();
+                if (parent != null && !parent.exists())
+                    parent.mkdirs();
+                try (FileWriter fw = new FileWriter(configFile))
+                {
+                    fw.write(config.toString());
+                }
+            }
+            catch (Exception e) { Logger.e(e); }
         }
-        catch (Exception e) { Logger.e(e); }
     }
 
     public static String getConfigJsonString()
     {
-        try
+        synchronized (LOCK)
         {
-            return config.toString(4);
-        }
-        catch (Exception e)
-        {
-            return config.toString();
+            try
+            {
+                return config.toString(4);
+            }
+            catch (Exception e)
+            {
+                return config.toString();
+            }
         }
     }
 
@@ -118,12 +138,17 @@ public final class Config
     {
         try
         {
+            String json;
+            synchronized (LOCK)
+            {
+                json = config.toString(4);
+            }
             File parent = targetFile.getParentFile();
             if (parent != null && !parent.exists())
                 parent.mkdirs();
             try (FileWriter fw = new FileWriter(targetFile))
             {
-                fw.write(config.toString(4));
+                fw.write(json);
             }
             return true;
         }
@@ -147,8 +172,12 @@ public final class Config
                 while ((line = reader.readLine()) != null)
                     content.append(line).append("\n");
             }
-            config = new JSONObject(content.toString());
-            save();
+            JSONObject imported = new JSONObject(content.toString());
+            synchronized (LOCK)
+            {
+                config = imported;
+                save();
+            }
             return true;
         }
         catch (Exception e)
@@ -162,7 +191,12 @@ public final class Config
     {
         try (outputStream)
         {
-            outputStream.write(config.toString(4).getBytes(StandardCharsets.UTF_8));
+            String json;
+            synchronized (LOCK)
+            {
+                json = config.toString(4);
+            }
+            outputStream.write(json.getBytes(StandardCharsets.UTF_8));
             outputStream.flush();
             return true;
         }
@@ -181,8 +215,12 @@ public final class Config
             String line;
             while ((line = reader.readLine()) != null)
                 content.append(line).append("\n");
-            config = new JSONObject(content.toString());
-            save();
+            JSONObject imported = new JSONObject(content.toString());
+            synchronized (LOCK)
+            {
+                config = imported;
+                save();
+            }
             return true;
         }
         catch (Exception e)
@@ -194,28 +232,39 @@ public final class Config
 
     public static Object get(String key, Object defaultValue)
     {
-        try
+        synchronized (LOCK)
         {
-            if (!config.has(key))
-                config.putOpt(key, defaultValue);
-            if (defaultValue instanceof Long)
-                return config.getLong(key);
-            return config.get(key);
+            try
+            {
+                if (!config.has(key))
+                    config.putOpt(key, defaultValue);
+                if (defaultValue instanceof Long)
+                    return config.getLong(key);
+                return config.get(key);
+            }
+            catch (Exception e) { Logger.e(e); }
+            return defaultValue;
         }
-        catch (Exception e) { Logger.e(e); }
-        return defaultValue;
     }
 
     public static void set(String key, Object value)
     {
-        try
+        Object oldValue;
+        synchronized (LOCK)
         {
-            Object oldValue = config.opt(key);
-            config.putOpt(key, value);
-            save();
-            notifyConfigChanged(key, oldValue, value);
+            try
+            {
+                oldValue = config.opt(key);
+                config.putOpt(key, value);
+                save();
+            }
+            catch (Exception e)
+            {
+                Logger.e(e);
+                return;
+            }
         }
-        catch (Exception e) { Logger.e(e); }
+        notifyConfigChanged(key, oldValue, value);
     }
 
     public static final String KEY_ENABLE_BACKGROUND = "enable_bg";

@@ -22,7 +22,10 @@ import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 public class HideAdsHook extends BaseJavaHook
 { 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread()
     {
         List<Method> methods = DexKitCache.GetMethods("HideAdsHook_InflateModuleView", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()

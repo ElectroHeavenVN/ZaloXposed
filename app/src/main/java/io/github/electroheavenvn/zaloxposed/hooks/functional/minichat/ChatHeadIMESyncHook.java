@@ -51,106 +51,12 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
     private static Field kbMetricsHeight;
     private static final Map<View, State> states = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private record Geometry(int keyboardHeight, int visibleBottom) { }
-
-    private static final class State
-    {
-        final WeakReference<View> host;
-        final Set<WindowInsetsAnimation> animations = Collections.newSetFromMap(new IdentityHashMap<>());
-        final Set<WindowInsetsAnimation> started = Collections.newSetFromMap(new IdentityHashMap<>());
-        WindowInsets pending;
-        int imeBottom, navBottom, lastWidth, lastHeight, baselineWidth, baselineHeight, baselineY;
-        long epoch;
-        boolean known, queued, wakeQueued;
-        long wakeUntil, wakeGeneration;
-        ViewTreeObserver observer;
-        ViewTreeObserver.OnPreDrawListener preDraw;
-        ViewTreeObserver.OnGlobalLayoutListener globalLayout;
-        final Set<View> frames = Collections.newSetFromMap(new WeakHashMap<>());
-
-        State(View host) { this.host = new WeakReference<>(host); }
-    }
-
-    @SuppressWarnings("NullableProblems")
-    @SuppressLint("UseRequiresApi")
-    @TargetApi(Build.VERSION_CODES.R)
-    private static final class Callback extends WindowInsetsAnimation.Callback
-    {
-        private final State state;
-        private final WindowInsetsAnimation.Callback nativeCallback;
-
-        Callback(State state, WindowInsetsAnimation.Callback nativeCallback)
-        {
-            super(nativeCallback == null ? DISPATCH_MODE_CONTINUE_ON_SUBTREE : nativeCallback.getDispatchMode());
-            this.state = state;
-            this.nativeCallback = nativeCallback;
-        }
-
-        @Override
-        public void onPrepare(WindowInsetsAnimation animation)
-        {
-            if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0)
-            {
-                state.animations.add(animation);
-                if (Build.VERSION.SDK_INT == 30)
-                {
-                    View host = state.host.get();
-                    long epoch = state.epoch;
-                    if (host != null)
-                    {
-                        host.postDelayed(() ->
-                        {
-                            View current = state.host.get();
-                            if (current == null || state.epoch != epoch || states.get(current) != state)
-                                return;
-                            if (state.started.contains(animation) || !state.animations.remove(animation))
-                                return;
-                            if (state.animations.isEmpty())
-                                sample(state, current.getRootWindowInsets());
-                        }, 250);
-                    }
-                }
-            }
-            if (nativeCallback != null)
-                nativeCallback.onPrepare(animation);
-        }
-
-        @Override
-        public WindowInsetsAnimation.Bounds onStart(WindowInsetsAnimation animation, WindowInsetsAnimation.Bounds bounds)
-        {
-            if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0)
-                state.started.add(animation);
-            return nativeCallback == null ? bounds : nativeCallback.onStart(animation, bounds);
-        }
-
-        @Override
-        public WindowInsets onProgress(WindowInsets insets, List<WindowInsetsAnimation> running)
-        {
-            for (WindowInsetsAnimation animation : running)
-                if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0)
-                    state.animations.add(animation);
-            sample(state, insets);
-            return nativeCallback == null ? insets : nativeCallback.onProgress(insets, running);
-        }
-
-        @Override
-        public void onEnd(WindowInsetsAnimation animation)
-        {
-            if (nativeCallback != null)
-                nativeCallback.onEnd(animation);
-            state.animations.remove(animation);
-            state.started.remove(animation);
-            View host = state.host.get();
-            if (!state.animations.isEmpty() || host == null)
-                return;
-            WindowInsets current = host.getRootWindowInsets();
-            sample(state, current == null ? state.pending : current);
-        }
-    }
+    @Override
+    public void installHooks() throws Throwable { }
 
     @SuppressLint({"WrongConstant", "PrivateApi"})
     @Override
-    public void installHooks() throws ClassNotFoundException, NoSuchMethodException
+    public void installHooksOnWorkerThread() throws Throwable
     {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
             return;
@@ -707,5 +613,102 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
             }
         };
         host.postOnAnimation(tick);
+    }
+
+    private record Geometry(int keyboardHeight, int visibleBottom) { }
+
+    private static final class State
+    {
+        final WeakReference<View> host;
+        final Set<WindowInsetsAnimation> animations = Collections.newSetFromMap(new IdentityHashMap<>());
+        final Set<WindowInsetsAnimation> started = Collections.newSetFromMap(new IdentityHashMap<>());
+        WindowInsets pending;
+        int imeBottom, navBottom, lastWidth, lastHeight, baselineWidth, baselineHeight, baselineY;
+        long epoch;
+        boolean known, queued, wakeQueued;
+        long wakeUntil, wakeGeneration;
+        ViewTreeObserver observer;
+        ViewTreeObserver.OnPreDrawListener preDraw;
+        ViewTreeObserver.OnGlobalLayoutListener globalLayout;
+        final Set<View> frames = Collections.newSetFromMap(new WeakHashMap<>());
+
+        State(View host) { this.host = new WeakReference<>(host); }
+    }
+
+    @SuppressWarnings("NullableProblems")
+    @SuppressLint("UseRequiresApi")
+    @TargetApi(Build.VERSION_CODES.R)
+    private static final class Callback extends WindowInsetsAnimation.Callback
+    {
+        private final State state;
+        private final WindowInsetsAnimation.Callback nativeCallback;
+
+        Callback(State state, WindowInsetsAnimation.Callback nativeCallback)
+        {
+            super(nativeCallback == null ? DISPATCH_MODE_CONTINUE_ON_SUBTREE : nativeCallback.getDispatchMode());
+            this.state = state;
+            this.nativeCallback = nativeCallback;
+        }
+
+        @Override
+        public void onPrepare(WindowInsetsAnimation animation)
+        {
+            if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0)
+            {
+                state.animations.add(animation);
+                if (Build.VERSION.SDK_INT == 30)
+                {
+                    View host = state.host.get();
+                    long epoch = state.epoch;
+                    if (host != null)
+                    {
+                        host.postDelayed(() ->
+                        {
+                            View current = state.host.get();
+                            if (current == null || state.epoch != epoch || states.get(current) != state)
+                                return;
+                            if (state.started.contains(animation) || !state.animations.remove(animation))
+                                return;
+                            if (state.animations.isEmpty())
+                                sample(state, current.getRootWindowInsets());
+                        }, 250);
+                    }
+                }
+            }
+            if (nativeCallback != null)
+                nativeCallback.onPrepare(animation);
+        }
+
+        @Override
+        public WindowInsetsAnimation.Bounds onStart(WindowInsetsAnimation animation, WindowInsetsAnimation.Bounds bounds)
+        {
+            if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0)
+                state.started.add(animation);
+            return nativeCallback == null ? bounds : nativeCallback.onStart(animation, bounds);
+        }
+
+        @Override
+        public WindowInsets onProgress(WindowInsets insets, List<WindowInsetsAnimation> running)
+        {
+            for (WindowInsetsAnimation animation : running)
+                if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0)
+                    state.animations.add(animation);
+            sample(state, insets);
+            return nativeCallback == null ? insets : nativeCallback.onProgress(insets, running);
+        }
+
+        @Override
+        public void onEnd(WindowInsetsAnimation animation)
+        {
+            if (nativeCallback != null)
+                nativeCallback.onEnd(animation);
+            state.animations.remove(animation);
+            state.started.remove(animation);
+            View host = state.host.get();
+            if (!state.animations.isEmpty() || host == null)
+                return;
+            WindowInsets current = host.getRootWindowInsets();
+            sample(state, current == null ? state.pending : current);
+        }
     }
 }

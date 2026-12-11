@@ -616,6 +616,9 @@ public class AmoledThemeHook extends BaseJavaHook
         doHook(ColorDrawable.class.getConstructor(int.class), hooker);
     }
 
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable { }
+
     private static class ObtainStyledAttributesHooker implements XposedInterface.Hooker
     {
         private final int argIndex;

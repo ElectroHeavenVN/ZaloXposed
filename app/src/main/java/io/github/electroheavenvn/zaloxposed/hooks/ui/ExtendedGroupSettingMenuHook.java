@@ -19,7 +19,10 @@ public class ExtendedGroupSettingMenuHook extends BaseJavaHook
     Method runMethod = null;
 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         runMethod = DexKitCache.GetMethod("ExtendedGroupSettingMenu_1", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()

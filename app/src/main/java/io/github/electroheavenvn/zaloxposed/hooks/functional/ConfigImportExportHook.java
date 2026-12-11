@@ -27,7 +27,10 @@ public class ConfigImportExportHook extends BaseJavaHook
     private static final int REQUEST_CODE_IMPORT_CONFIG = 3636;
 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
         doHook(onActivityResult, 10, chain ->

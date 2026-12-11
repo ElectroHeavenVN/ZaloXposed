@@ -105,4 +105,7 @@ public class CustomizeBottomRowHook extends BaseJavaHook
             });
         }
     }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable { }
 }

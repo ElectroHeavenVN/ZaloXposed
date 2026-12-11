@@ -22,4 +22,7 @@ public class DisableDohHook extends BaseJavaHook
             // return chain.proceed();
         });
     }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable { }
 }

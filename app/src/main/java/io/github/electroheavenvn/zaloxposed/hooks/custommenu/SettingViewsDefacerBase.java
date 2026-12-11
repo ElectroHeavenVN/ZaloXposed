@@ -41,7 +41,10 @@ public abstract class SettingViewsDefacerBase extends BaseJavaHook
     public abstract void installDefacerHooks() throws Throwable;
 
     @Override
-    public final void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         loadViewManagerReflection();
         installDefacerHooks();

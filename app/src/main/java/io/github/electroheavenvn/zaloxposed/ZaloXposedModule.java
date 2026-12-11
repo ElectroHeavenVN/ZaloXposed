@@ -168,24 +168,9 @@ public class ZaloXposedModule extends XposedModule
                     var lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                     ((ViewGroup)decor).addView(customSplash, lp);
                 }
-                catch (Throwable t)
-                {
-                    Logger.e(t);
-                }
+                catch (Throwable t) { Logger.e(t); }
             }
             customSplashShown = true;
-            new Handler(Looper.getMainLooper()).postDelayed(()->
-            {
-                try
-                {
-                    if (customSplash != null && customSplash.getParent() != null)
-                    {
-                        ((ViewGroup)customSplash.getParent()).removeView(customSplash);
-                        customSplash = null;
-                    }
-                }
-                catch (Throwable ignored) { }
-            }, 1100);
             return result;
         });
     }
@@ -262,6 +247,33 @@ public class ZaloXposedModule extends XposedModule
             DexKitCache.Save();
         }
         catch (Exception e) { Logger.e(e); }
+        Logger.d("ZaloXposed loaded in " + (System.currentTimeMillis() - startTime) + "ms");
+        new Thread(() -> installHooksWorker(param), "ZaloXposed-InstallHooksWorker").start();
+    }
+
+    private void installHooksWorker(PackageReadyParam param)
+    {
+        long startTime = System.currentTimeMillis();
+        for (BaseHook hook : hooks)
+        {
+            try
+            {
+                long startHookTime = System.currentTimeMillis();
+                hook.Init(bridge, param, assetManager);
+                hook.installHooksOnWorkerThread();
+                long time = System.currentTimeMillis() - startHookTime;
+                if (time > 10)
+                    Logger.d(hook.getClass().getSimpleName() + " finished in " + time + "ms [on worker]");
+            }
+            catch (Throwable t) { Logger.e(t); }
+        }
+        Logger.d("InstallHooksOnWorkerThread finished in " + (System.currentTimeMillis() - startTime) + "ms");
+        try
+        {
+            DexKitCache.Save();
+        }
+        catch (Exception e) { Logger.e(e); }
+        DexKitCache.AutoSave();
         new Handler(Looper.getMainLooper()).postDelayed(()->
         {
             try
@@ -273,8 +285,6 @@ public class ZaloXposedModule extends XposedModule
                 }
             }
             catch (Throwable ignored) { }
-        }, 1000);
-        Logger.d("ZaloXposed loaded in " + (System.currentTimeMillis() - startTime) + "ms");
-        DexKitCache.AutoSave();
+        }, 300);
     }
 }

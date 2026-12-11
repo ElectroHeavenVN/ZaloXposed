@@ -22,7 +22,10 @@ public class UnlockZStyleHook extends BaseJavaHook
     private static Field zStylePackageIdField = null;
 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         zStylePackageIdField = DexKitCache.GetFieldRaw("UnlockZStyle_ZStylePackageId", classLoader);
         List<Method> methods = DexKitCache.GetMethods("UnlockZStyle_1", () -> bridge.findMethod(FindMethod.create()

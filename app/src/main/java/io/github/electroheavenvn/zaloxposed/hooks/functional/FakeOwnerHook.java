@@ -15,7 +15,10 @@ import java.lang.reflect.Constructor;
 public class FakeOwnerHook extends BaseJavaHook
 {
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         Constructor<?> constructor = JSONObject.class.getConstructor(String.class);
         doHook(constructor, chain ->

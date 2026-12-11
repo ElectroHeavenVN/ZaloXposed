@@ -125,4 +125,7 @@ public class ExtendedGridMenuHook extends BaseJavaHook
             return chain.proceed();
         });
     }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable { }
 }

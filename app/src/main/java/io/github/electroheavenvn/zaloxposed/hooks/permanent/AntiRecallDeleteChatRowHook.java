@@ -33,7 +33,10 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
     Field quoteAttrField = null;
 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         Class<?> msgClass = DexKitCache.GetClass("AntiRecallDeleteChatRow_MsgClass", () -> bridge.findClass(FindClass.create()
             .matcher(ClassMatcher.create()

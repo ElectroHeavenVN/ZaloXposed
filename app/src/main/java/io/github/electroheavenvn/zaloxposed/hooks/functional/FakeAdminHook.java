@@ -22,7 +22,10 @@ import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 public class FakeAdminHook extends BaseJavaHook
 {
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         Class<?> groupDAO = DexKitCache.GetClass("FakeAdmin_GroupDAO", () -> bridge.findClass(FindClass.create()
             .matcher(ClassMatcher.create()

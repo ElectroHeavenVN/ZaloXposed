@@ -4,10 +4,6 @@ import android.content.res.AssetManager;
 
 import org.luckypray.dexkit.DexKitBridge;
 
-import java.lang.reflect.Executable;
-import java.util.ArrayList;
-import java.util.HashMap;
-
 import io.github.libxposed.api.XposedModuleInterface;
 
 public abstract class BaseHook
@@ -23,5 +19,15 @@ public abstract class BaseHook
         this.assetManager = assetManager;
     }
 
+    /**
+     * Runs on main thread
+     * @throws Throwable
+     */
     public abstract void installHooks() throws Throwable;
+
+    /**
+     * Runs on worker thread
+     * @throws Throwable
+     */
+    public abstract void installHooksOnWorkerThread() throws Throwable;
 }

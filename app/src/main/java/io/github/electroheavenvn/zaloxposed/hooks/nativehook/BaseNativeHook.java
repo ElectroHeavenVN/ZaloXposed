@@ -14,6 +14,7 @@ public abstract class BaseNativeHook extends BaseHook
     public static void setModule(XposedModule module) { BaseNativeHook.module = module; }
 
     public abstract void installHooks() throws Throwable;
+    public abstract void installHooksOnWorkerThread() throws Throwable;
 
     protected Object doHook(Executable origin, Object hooker)
     {

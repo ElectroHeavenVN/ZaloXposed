@@ -40,7 +40,10 @@ public class CustomCallRingtoneHook extends BaseJavaHook
     private static final Random random = new Random();
 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
         doHook(onActivityResult, 10, chain ->

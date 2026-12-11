@@ -30,21 +30,27 @@ public class ZaloViewLauncherHook extends BaseJavaHook
             return;
         ZaloViewLauncher.get().Init(classLoader, openView);
         Method onCreate = zaloActivity.getDeclaredMethod("onCreate", Bundle.class);
-        doHook(onCreate, 10, chain -> {
+        doHook(onCreate, 10, chain ->
+        {
             Object result = chain.proceed();
             ZaloViewLauncher.get().Attach((Activity)chain.getThisObject());
             return result;
         });
         Method onResume = zaloActivity.getDeclaredMethod("onResume");
-        doHook(onResume, 10, chain -> {
+        doHook(onResume, 10, chain ->
+        {
             Object result = chain.proceed();
             ZaloViewLauncher.get().Attach((Activity)chain.getThisObject());
             return result;
         });
         Method onDestroy = zaloActivity.getDeclaredMethod("onDestroy");
-        doHook(onDestroy, 10, chain -> {
+        doHook(onDestroy, 10, chain ->
+        {
             ZaloViewLauncher.get().Detach((Activity)chain.getThisObject());
             return chain.proceed();
         });
     }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable { }
 }

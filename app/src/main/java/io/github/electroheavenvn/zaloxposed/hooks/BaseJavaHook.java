@@ -3,8 +3,9 @@ package io.github.electroheavenvn.zaloxposed.hooks;
 import android.util.Log;
 
 import java.lang.reflect.Executable;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.libxposed.api.XposedInterface;
@@ -12,22 +13,29 @@ import io.github.libxposed.api.XposedModule;
 
 public abstract class BaseJavaHook extends BaseHook
 {
-    private static final HashMap<Executable, ArrayList<Object>> hooks = new HashMap<>();
-    private static XposedModule module;
+    private static final ConcurrentHashMap<Executable, List<XposedInterface.HookHandle>> hooks = new ConcurrentHashMap<>();
+    private static volatile XposedModule module;
 
     public static void setModule(XposedModule module) { BaseJavaHook.module = module; }
 
     public abstract void installHooks() throws Throwable;
+    public abstract void installHooksOnWorkerThread() throws Throwable;
+
+    private static void recordHook(Executable executable, XposedInterface.HookHandle handle)
+    {
+        hooks.compute(executable, (k, existing) ->
+        {
+            List<XposedInterface.HookHandle> handles = existing != null ? existing : new CopyOnWriteArrayList<>();
+            handles.add(handle);
+            return handles;
+        });
+    }
 
     protected XposedInterface.HookHandle doHook(Executable origin, XposedInterface.Hooker hooker)
     {
         logHook(origin, XposedInterface.PRIORITY_DEFAULT, hooker);
         XposedInterface.HookHandle handle = module.hook(origin).intercept(hooker);
-        if (!hooks.containsKey(origin) || hooks.get(origin) == null)
-            hooks.put(origin, new ArrayList<>());
-        ArrayList<Object> handles = hooks.get(origin);
-        assert handles != null;
-        handles.add(handle);
+        recordHook(origin, handle);
         return handle;
     }
 
@@ -35,11 +43,7 @@ public abstract class BaseJavaHook extends BaseHook
     {
         logHook(origin, priority, hooker);
         XposedInterface.HookHandle handle = module.hook(origin).setPriority(priority).intercept(hooker);
-        if (!hooks.containsKey(origin) || hooks.get(origin) == null)
-            hooks.put(origin, new ArrayList<>());
-        ArrayList<Object> handles = hooks.get(origin);
-        assert handles != null;
-        handles.add(handle);
+        recordHook(origin, handle);
         return handle;
     }
 
@@ -47,12 +51,7 @@ public abstract class BaseJavaHook extends BaseHook
     {
         logHook(origin, XposedInterface.PRIORITY_DEFAULT, hooker);
         XposedInterface.HookHandle handle = module.hookClassInitializer(origin).intercept(hooker);
-        Executable exe = handle.getExecutable();
-        if (!hooks.containsKey(exe) || hooks.get(exe) == null)
-            hooks.put(exe, new ArrayList<>());
-        ArrayList<Object> handles = hooks.get(exe);
-        assert handles != null;
-        handles.add(handle);
+        recordHook(handle.getExecutable(), handle);
         return handle;
     }
 
@@ -60,35 +59,37 @@ public abstract class BaseJavaHook extends BaseHook
     {
         logHook(origin, priority, hooker);
         XposedInterface.HookHandle handle = module.hookClassInitializer(origin).setPriority(priority).intercept(hooker);
-        Executable exe = handle.getExecutable();
-        if (!hooks.containsKey(exe) || hooks.get(exe) == null)
-            hooks.put(exe, new ArrayList<>());
-        ArrayList<Object> handles = hooks.get(exe);
-        assert handles != null;
-        handles.add(handle);
+        recordHook(handle.getExecutable(), handle);
         return handle;
     }
 
     public static boolean unhook(XposedInterface.HookHandle handle)
     {
+        if (handle == null)
+            return false;
         logUnhook(handle);
         handle.unhook();
-        ArrayList<Object> handles = hooks.get(handle.getExecutable());
-        if (handles == null)
-            return false;
-        return handles.remove(handle);
+        Executable exe = handle.getExecutable();
+        final boolean[] removed = { false };
+        hooks.computeIfPresent(exe, (k, handles) ->
+        {
+            removed[0] = handles.remove(handle);
+            return handles.isEmpty() ? null : handles;
+        });
+        return removed[0];
     }
 
     public static boolean unhook(Executable origin)
     {
-        ArrayList<Object> handles = hooks.get(origin);
-        if (handles == null)
+        if (origin == null)
+            return false;
+        List<XposedInterface.HookHandle> handles = hooks.get(origin);
+        if (handles == null || handles.isEmpty())
             return false;
         boolean failed = false;
-        for (Object o : handles)
+        for (XposedInterface.HookHandle handle : handles)
         {
-            XposedInterface.HookHandle handle = (XposedInterface.HookHandle)o;
-            failed |= unhook(handle);
+            failed |= !unhook(handle);
         }
         return !failed;
     }

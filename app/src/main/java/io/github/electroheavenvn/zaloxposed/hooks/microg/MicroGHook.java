@@ -48,6 +48,17 @@ public class MicroGHook extends BaseJavaHook
     @Override
     public void installHooks() throws Throwable
     {
+        doHook(Activity.class.getDeclaredMethod("onResume"), 5, chain ->
+        {
+            if (chain.getThisObject() instanceof Activity activity)
+                currentActivity = new WeakReference<>(activity);
+            return chain.proceed();
+        });
+    }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
+    {
         invalidateAccountList = DexKitCache.GetMethod("MicroG_InvalidateAccountList", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
@@ -170,12 +181,6 @@ public class MicroGHook extends BaseJavaHook
             if (!MicroGUtils.HasGetAccountsPermission(ctx))
                 requestAccountsPerm(ctx, currentActivity.get());
             return result;
-        });
-        doHook(Activity.class.getDeclaredMethod("onResume"), 5, chain ->
-        {
-            if (chain.getThisObject() instanceof Activity activity)
-                currentActivity = new WeakReference<>(activity);
-            return chain.proceed();
         });
         doHook(Activity.class.getDeclaredMethod("onRequestPermissionsResult", int.class, String[].class, int[].class), 5, chain ->
         {

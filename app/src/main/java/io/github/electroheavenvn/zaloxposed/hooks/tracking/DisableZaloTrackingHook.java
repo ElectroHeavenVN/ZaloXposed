@@ -19,7 +19,10 @@ import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 public class DisableZaloTrackingHook extends BaseJavaHook
 {
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         List<Method> methods = DexKitCache.GetMethods("DisableZaloTracking_1", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()

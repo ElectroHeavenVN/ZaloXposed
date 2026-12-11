@@ -86,4 +86,7 @@ public class FixProviderHook extends BaseJavaHook
             return result;
         });
     }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable { }
 }

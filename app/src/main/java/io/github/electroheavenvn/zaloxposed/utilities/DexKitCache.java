@@ -29,6 +29,8 @@ public final class DexKitCache
 {
     private DexKitCache() { }
 
+    private static final boolean DEBUG_DEXKITCACHE_NO_CACHE = false;
+
     private static JSONObject cache = new JSONObject();
     private static boolean needsUpdate = false;
     private static int currentZaloVersionCode;
@@ -57,15 +59,20 @@ public final class DexKitCache
         cache = new JSONObject(content.toString());
         boolean isZaloUpdated = cache.optInt("version_code", -1) != currentZaloVersionCode;
         boolean isModuleUpdated = cache.optInt("module_version_code", -1) != currentZaloXposedVersionCode;
-        if (isZaloUpdated || isModuleUpdated)
+        if (isZaloUpdated || isModuleUpdated || DEBUG_DEXKITCACHE_NO_CACHE)
         {
             cache = new JSONObject();
             needsUpdate = true;
-            try
+            if (!DEBUG_DEXKITCACHE_NO_CACHE)
             {
-                nativeClearCache();
+                try
+                {
+                    nativeClearCache();
+                }
+                catch (Exception e) { Logger.e(e); }
             }
-            catch (Exception e) { Logger.e(e); }
+            else
+                Logger.d("Debug mode: cache disabled, to disable this, set DEBUG_DEXKITCACHE_NO_CACHE to false");
         }
         if (cache.optJSONObject("constructors") == null)
             cache.put("constructors", new JSONObject());
@@ -79,6 +86,11 @@ public final class DexKitCache
 
     public static synchronized void Save() throws IOException, JSONException
     {
+        if (DEBUG_DEXKITCACHE_NO_CACHE)
+        {
+            Logger.d("Debug mode: cache disabled, to disable this, set DEBUG_DEXKITCACHE_NO_CACHE to false");
+            return;
+        }
         if (!needsUpdate)
             return;
         cache.put("version_code", currentZaloVersionCode);

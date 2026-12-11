@@ -19,13 +19,16 @@ import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 public class RestoreGoogleDriveBackupHook extends BaseJavaHook
 {
     @Override
-    public void installHooks() throws Throwable
+    public void installHooks() throws Throwable { }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
     {
         hookRestoreOldGDriveBackupSection();
         hookShowNewGDriveBackupSection();
     }
 
-    private void hookRestoreOldGDriveBackupSection() throws ClassNotFoundException, NoSuchMethodException
+    private void hookRestoreOldGDriveBackupSection()
     {
         // Restore old Google Drive backup section in Text message backup settings
         Class<?> smlBackupManager = DexKitCache.GetClass("RestoreGoogleDriveBackup_SMLBackupManager", () -> bridge.findClass(FindClass.create()
@@ -66,7 +69,7 @@ public class RestoreGoogleDriveBackupHook extends BaseJavaHook
         }
     }
 
-    private void hookShowNewGDriveBackupSection() throws ClassNotFoundException, NoSuchMethodException
+    private void hookShowNewGDriveBackupSection()
     {
         // Show new Google Drive backup section in Text message backup settings
         // This section is marked as "Maintenance-only features" ?

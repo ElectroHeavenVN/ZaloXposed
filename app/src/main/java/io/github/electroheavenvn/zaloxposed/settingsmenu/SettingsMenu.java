@@ -1,7 +1,6 @@
 package io.github.electroheavenvn.zaloxposed.settingsmenu;
 
 import android.os.Build;
-import android.text.TextUtils;
 
 import org.luckypray.dexkit.DexKitBridge;
 
@@ -146,7 +145,7 @@ public final class SettingsMenu
                 new OptionSettingFeature("clearBackgroundImagesTitle", "clearBackgroundImagesDesc", (item, context) -> CustomBackgroundHook.ClearImages(context)),
                 new TextLabel(() ->
                 {
-                    int count = CustomBackgroundHook.getCustomImageCount();
+                    int count = CustomBackgroundHook.GetCustomImageCount();
                     return count == 0 ? S.tr("bgImageCountEmpty") : S.tr("bgImageCount", count);
                 }, true)
             ))

@@ -60,20 +60,6 @@ public final class BilibiliThemeHook extends BaseJavaHook
     @Override
     public void installHooks() throws Throwable
     {
-        installDeepLinkHooks();
-        Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
-        doHook(onActivityResult, 10, chain ->
-        {
-            int requestCode = (int)chain.getArg(0);
-            if (requestCode != BilibiliThemeManager.REQUEST_CODE_PICK_THEME_ZIPS)
-                return chain.proceed();
-            int resultCode = (int)chain.getArg(1);
-            Intent data = (Intent)chain.getArg(2);
-            Activity activity = (Activity)chain.getThisObject();
-            if (resultCode == Activity.RESULT_OK && data != null)
-                BilibiliThemeManager.HandlePickedThemeFiles(activity, data);
-            return null;
-        });
         doHook(Activity.class.getDeclaredMethod("onPostCreate", Bundle.class), chain ->
         {
             Object result = chain.proceed();
@@ -84,25 +70,6 @@ public final class BilibiliThemeHook extends BaseJavaHook
             catch (Throwable t) { Logger.e(t); }
             return result;
         });
-        try
-        {
-            doHook(Activity.class.getDeclaredMethod("onConfigurationChanged", Class.forName("android.content.res.Configuration")), chain ->
-            {
-                Object result = chain.proceed();
-                try
-                {
-                    if (android.os.Build.VERSION.SDK_INT >= 35)
-                        syncNavBarBackdrop((Activity)chain.getThisObject());
-                }
-                catch (Throwable t) { Logger.e(t); }
-                return result;
-            });
-        }
-        catch (Throwable t) { Logger.e(t); }
-    }
-
-    private void installDeepLinkHooks()
-    {
         Method method = DexKitCache.GetMethod("IntentHandlerActivity", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.IntentHandlerActivity")
@@ -155,6 +122,39 @@ public final class BilibiliThemeHook extends BaseJavaHook
             activity.finish();
             return null;
         });
+    }
+
+    @Override
+    public void installHooksOnWorkerThread() throws Throwable
+    {
+        Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
+        doHook(onActivityResult, 10, chain ->
+        {
+            int requestCode = (int)chain.getArg(0);
+            if (requestCode != BilibiliThemeManager.REQUEST_CODE_PICK_THEME_ZIPS)
+                return chain.proceed();
+            int resultCode = (int)chain.getArg(1);
+            Intent data = (Intent)chain.getArg(2);
+            Activity activity = (Activity)chain.getThisObject();
+            if (resultCode == Activity.RESULT_OK && data != null)
+                BilibiliThemeManager.HandlePickedThemeFiles(activity, data);
+            return null;
+        });
+        try
+        {
+            doHook(Activity.class.getDeclaredMethod("onConfigurationChanged", Class.forName("android.content.res.Configuration")), chain ->
+            {
+                Object result = chain.proceed();
+                try
+                {
+                    if (android.os.Build.VERSION.SDK_INT >= 35)
+                        syncNavBarBackdrop((Activity)chain.getThisObject());
+                }
+                catch (Throwable t) { Logger.e(t); }
+                return result;
+            });
+        }
+        catch (Throwable t) { Logger.e(t); }
     }
 
     private static void syncNavBarBackdrop(Activity activity)

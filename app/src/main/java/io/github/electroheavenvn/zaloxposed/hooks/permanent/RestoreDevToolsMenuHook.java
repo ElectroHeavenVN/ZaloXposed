@@ -24,27 +24,11 @@ public class RestoreDevToolsMenuHook extends BaseJavaHook
     private static final Set<String> FORCE_VISIBLE_IDS = new HashSet<>();
     private static final Set<String> FORCE_CLICKABLE_IDS = new HashSet<>();
 
-    static
-    {
-        FORCE_VISIBLE_IDS.add("sv_all_dev_tools");
-        FORCE_VISIBLE_IDS.add("dev_tools_separator_item");
-        FORCE_VISIBLE_IDS.add("rl_dev_tools_switch");
-        FORCE_VISIBLE_IDS.add("btn_disable_dev_tools");
-        FORCE_CLICKABLE_IDS.add("btn_disable_dev_tools");
-        FORCE_CLICKABLE_IDS.add("ll_platform_tools");
-        FORCE_CLICKABLE_IDS.add("ll_chat_tools");
-        FORCE_CLICKABLE_IDS.add("ll_call_tools");
-        FORCE_CLICKABLE_IDS.add("ll_storage_tools");
-        FORCE_CLICKABLE_IDS.add("ll_autodownload_tools");
-        FORCE_CLICKABLE_IDS.add("ll_backuprestore_tools");
-        FORCE_CLICKABLE_IDS.add("ll_zalo_cloud_tools");
-        FORCE_CLICKABLE_IDS.add("ll_social_tools");
-        FORCE_CLICKABLE_IDS.add("ll_core_tools");
-        FORCE_CLICKABLE_IDS.add("ll_zpf_tools");
-    }
+    @Override
+    public void installHooks() throws Throwable { }
 
     @Override
-    public void installHooks() throws Throwable
+    public void installHooksOnWorkerThread() throws Throwable
     {
         Class<?> aboutViewClass;
         try
@@ -53,7 +37,6 @@ public class RestoreDevToolsMenuHook extends BaseJavaHook
         }
         catch (Throwable t)
         {
-            Logger.e("AboutView not found");
             Logger.e(t);
             return;
         }
@@ -105,5 +88,24 @@ public class RestoreDevToolsMenuHook extends BaseJavaHook
             }
         }
         catch (Throwable ignored) { }
+    }
+
+    static
+    {
+        FORCE_VISIBLE_IDS.add("sv_all_dev_tools");
+        FORCE_VISIBLE_IDS.add("dev_tools_separator_item");
+        FORCE_VISIBLE_IDS.add("rl_dev_tools_switch");
+        FORCE_VISIBLE_IDS.add("btn_disable_dev_tools");
+        FORCE_CLICKABLE_IDS.add("btn_disable_dev_tools");
+        FORCE_CLICKABLE_IDS.add("ll_platform_tools");
+        FORCE_CLICKABLE_IDS.add("ll_chat_tools");
+        FORCE_CLICKABLE_IDS.add("ll_call_tools");
+        FORCE_CLICKABLE_IDS.add("ll_storage_tools");
+        FORCE_CLICKABLE_IDS.add("ll_autodownload_tools");
+        FORCE_CLICKABLE_IDS.add("ll_backuprestore_tools");
+        FORCE_CLICKABLE_IDS.add("ll_zalo_cloud_tools");
+        FORCE_CLICKABLE_IDS.add("ll_social_tools");
+        FORCE_CLICKABLE_IDS.add("ll_core_tools");
+        FORCE_CLICKABLE_IDS.add("ll_zpf_tools");
     }
 }
