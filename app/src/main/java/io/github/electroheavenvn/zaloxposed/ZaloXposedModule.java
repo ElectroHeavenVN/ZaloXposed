@@ -206,9 +206,10 @@ public class ZaloXposedModule extends XposedModule
             HiddenApiBypass.addHiddenApiExemptions("L");
         long startTime = System.currentTimeMillis();
         Logger.i("Loading ZaloXposed");
+        ClassLoader classLoader = param.getClassLoader();
         try
         {
-            DexKitCache.Load(param.getClassLoader(), param.getApplicationInfo().dataDir);
+            DexKitCache.Load(classLoader, param.getApplicationInfo().dataDir);
         }
         catch (Exception e) { Logger.e(e); }
         try
@@ -216,9 +217,10 @@ public class ZaloXposedModule extends XposedModule
             long startInitTime = System.currentTimeMillis();
             if (bridge == null)
                 bridge = DexKitBridge.create(param.getApplicationInfo().sourceDir);
-            Utils.Init(param.getApplicationInfo(), param.getClassLoader(), bridge);
-            ResourceHelper.Init(bridge, param.getClassLoader());
-            SettingsMenu.Init(bridge, param.getClassLoader());
+            MorphePatchesDetector.Detect(classLoader);
+            Utils.Init(param.getApplicationInfo(), classLoader, bridge);
+            ResourceHelper.Init(bridge, classLoader);
+            SettingsMenu.Init(bridge, classLoader);
             long time = System.currentTimeMillis() - startInitTime;
             if (time > 10)
                 Logger.d("Initialization finished in " + time + "ms");
@@ -236,7 +238,7 @@ public class ZaloXposedModule extends XposedModule
             assetManager = AssetManager.class.getDeclaredConstructor().newInstance();
             Method addAssetPath = AssetManager.class.getMethod("addAssetPath", String.class);
             addAssetPath.invoke(assetManager, getModuleApplicationInfo().sourceDir);
-            hookDisplayCustomSplash(param.getClassLoader());
+            hookDisplayCustomSplash(classLoader);
             BaseJavaHook.setModule(this);
             BaseNativeHook.setModule(this);
             for (BaseHook hook : hooks)

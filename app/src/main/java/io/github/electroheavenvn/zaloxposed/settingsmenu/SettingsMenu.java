@@ -18,6 +18,7 @@ import io.github.electroheavenvn.zaloxposed.hooks.ui.CustomBackgroundHook;
 import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
 import io.github.electroheavenvn.zaloxposed.utilities.Config;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
+import io.github.electroheavenvn.zaloxposed.utilities.MorphePatchesDetector;
 import io.github.electroheavenvn.zaloxposed.utilities.S;
 import io.github.electroheavenvn.zaloxposed.microg.MicroGVariant;
 import io.github.electroheavenvn.zaloxposed.utilities.Utils;
@@ -49,14 +50,28 @@ public final class SettingsMenu
 
     private static final ArrayList<ISettingItem> settingItems = new ArrayList<>();
 
-    static
+    public static void Init(DexKitBridge bridge, ClassLoader classLoader) throws Exception
+    {
+        loadSettingItems();
+        settingView = Class.forName("com.zing.zalo.ui.settings.SettingView", false, classLoader);
+        buildInfoView = Class.forName("com.zing.zalo.ui.settings.devtool.BuildInfoView", false, classLoader);
+        settingCallLogsView = Class.forName("com.zing.zalo.ui.call.SettingCallLogsView", false, classLoader);
+        ListItemSettingHelper.Init(classLoader);
+        BottomSheetListSelectionHelper.Init(classLoader);
+        ZButtonHelper.Init(bridge, classLoader);
+        TabMeSettingItemHelper.Init(bridge, classLoader);
+    }
+
+    public static List<ISettingItem> getSettingItems() { return settingItems; }
+
+    private static void loadSettingItems()
     {
         ArrayList<ListSelectionSettingFeature.Selection> selections = new ArrayList<>();
         for (var variant : MicroGVariant.availableVariants)
             selections.add(new ListSelectionSettingFeature.Selection(variant.displayName, variant.id));
 
         SettingSubCategory customThemeSubCategory = new SettingSubCategory("bilibiliThemeSubCategoryTitle", List.of(
-            new SwitchSettingFeature("useBilibiliThemeTitle", "useBilibiliThemeDesc", Config.KEY_ENABLE_BILIBILI_THEME),
+            new SwitchSettingFeature("useBilibiliThemeTitle", "useBilibiliThemeDesc", Config.KEY_ENABLE_BILIBILI_THEME).setEnabled(!MorphePatchesDetector.GetDetectionResult()),
             new NewSettingViewFeature("manageBilibiliThemesTitle", "manageBilibiliThemesDesc", Config.KEY_SELECTED_BILIBILI_THEME_ID),
             new OptionSettingFeature("addBilibiliThemeFromFileTitle", "addBilibiliThemeFromFileDesc", (item, context) -> BilibiliThemeManager.PickThemeFilesToAdd(context)),
             new OptionSettingFeature("deleteAllBilibiliThemes", "deleteAllBilibiliThemes", (item, context) -> BilibiliThemeManager.DeleteAllThemes(context)),
@@ -205,18 +220,4 @@ public final class SettingsMenu
         }));
         settingItems.add(new Button("restartAppBtnTitle", (item, context) -> Utils.RestartApp(context)));
     }
-
-    public static void Init(DexKitBridge bridge, ClassLoader classLoader) throws Exception
-    {
-        settingView = Class.forName("com.zing.zalo.ui.settings.SettingView", false, classLoader);
-        buildInfoView = Class.forName("com.zing.zalo.ui.settings.devtool.BuildInfoView", false, classLoader);
-        settingCallLogsView = Class.forName("com.zing.zalo.ui.call.SettingCallLogsView", false, classLoader);
-
-        ListItemSettingHelper.Init(classLoader);
-        BottomSheetListSelectionHelper.Init(classLoader);
-        ZButtonHelper.Init(bridge, classLoader);
-        TabMeSettingItemHelper.Init(bridge, classLoader);
-    }
-
-    public static List<ISettingItem> getSettingItems() { return settingItems; }
 }
