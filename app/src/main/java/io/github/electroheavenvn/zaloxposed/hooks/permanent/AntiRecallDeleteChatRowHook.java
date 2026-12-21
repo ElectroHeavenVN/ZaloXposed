@@ -43,7 +43,6 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
                 .addUsingString("gallery_save_video_detail", StringMatchType.Equals)
                 .addUsingString("video_download", StringMatchType.Equals)
                 .addUsingString("recommened.link", StringMatchType.Equals)
-                .addUsingString("senderName", StringMatchType.Equals)
                 .addUsingString("platformType", StringMatchType.Equals)
                 .addUsingString("recommened.user", StringMatchType.Equals)
                 .addUsingString("l.a.header.only", StringMatchType.Equals)
