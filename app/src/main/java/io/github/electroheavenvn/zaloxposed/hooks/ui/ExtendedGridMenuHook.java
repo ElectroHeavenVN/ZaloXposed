@@ -30,25 +30,25 @@ public class ExtendedGridMenuHook extends BaseJavaHook
                 .paramCount(8)
                 .addUsingString("CHAT_TYPO_FEATURE_ENABLE", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
+        Class<?> clazz;
+        List<Method> sparseArrayMethods;
+        if (!methods.isEmpty())
         {
-            Logger.e("Target method not found 1");
-            return;
+            if (methods.size() > 1)
+                Logger.w("Multiple target methods found 1");
+            clazz = methods.get(0).getDeclaringClass();
+            sparseArrayMethods = DexKitCache.GetMethods("ExtendedGridMenu_2", () -> bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                    .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                    .paramCount(0)
+                    .returnType("android.util.SparseArray")
+                    .declaredClass(clazz)
+                )), classLoader);
         }
-        if (methods.size() > 1)
-            Logger.w("Multiple target methods found 1");
-        Class<?> clazz = methods.get(0).getDeclaringClass();
-        List<Method> sparseArrayMethods = DexKitCache.GetMethods("ExtendedGridMenu_2", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-                .paramCount(0)
-                .returnType("android.util.SparseArray")
-                .declaredClass(clazz)
-            )), classLoader);
-        if (sparseArrayMethods.isEmpty())
+        else
         {
-            Logger.e("Target method not found 2");
-            return;
+            sparseArrayMethods = new ArrayList<>();
+            clazz = null;
         }
         for (Method method : methods)
         {
@@ -75,8 +75,7 @@ public class ExtendedGridMenuHook extends BaseJavaHook
                 return null;
             });
         }
-        Method method = JSONObject.class.getMethod("optJSONObject", String.class);
-        doHook(method, chain ->
+        doHook(JSONObject.class.getMethod("optJSONObject", String.class), chain ->
         {
             if (!Config.getEnableExtendedGridMenu())
                 return chain.proceed();
@@ -85,13 +84,16 @@ public class ExtendedGridMenuHook extends BaseJavaHook
             {
                 StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
                 boolean calledFromClazz = false;
-                for (StackTraceElement element : stackTrace)
+                if (clazz != null)
                 {
-                    String className = element.getClassName();
-                    if (className.equals(clazz.getName()))
+                    for (StackTraceElement element : stackTrace)
                     {
-                        calledFromClazz = true;
-                        break;
+                        String className = element.getClassName();
+                        if (className.equals(clazz.getName()))
+                        {
+                            calledFromClazz = true;
+                            break;
+                        }
                     }
                 }
                 if (!calledFromClazz)

@@ -34,11 +34,6 @@ public class DisableFirebaseLoggingHook extends BaseJavaHook
                 .addUsingString("sdk-version", StringMatchType.Equals)
                 .addUsingString("CctTransportBackend", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

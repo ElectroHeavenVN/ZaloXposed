@@ -11,9 +11,7 @@ public class DisableDohHook extends BaseJavaHook
     @Override
     public void installHooks() throws Throwable
     {
-        Class<?> clazz = Class.forName("com.zing.zalocore.connection.socket.NativeSocket", false, classLoader);
-        Method method = clazz.getDeclaredMethod("nativeSetDohUrl", String.class);
-        doHook(method, chain ->
+        doHook(Class.forName("com.zing.zalocore.connection.socket.NativeSocket", false, classLoader).getDeclaredMethod("nativeSetDohUrl", String.class), chain ->
         {
             // String dohUrl = (String) chain.getArg(0);
             // Logger.i("nativeSetDohUrl called with: " + dohUrl);

@@ -15,24 +15,14 @@ public abstract class BaseJavaHook extends BaseHook
 {
     private static final ConcurrentHashMap<Executable, List<XposedInterface.HookHandle>> hooks = new ConcurrentHashMap<>();
     private static volatile XposedModule module;
-
     public static void setModule(XposedModule module) { BaseJavaHook.module = module; }
-
     public abstract void installHooks() throws Throwable;
     public abstract void installHooksOnWorkerThread() throws Throwable;
 
-    private static void recordHook(Executable executable, XposedInterface.HookHandle handle)
-    {
-        hooks.compute(executable, (k, existing) ->
-        {
-            List<XposedInterface.HookHandle> handles = existing != null ? existing : new CopyOnWriteArrayList<>();
-            handles.add(handle);
-            return handles;
-        });
-    }
-
     protected XposedInterface.HookHandle doHook(Executable origin, XposedInterface.Hooker hooker)
     {
+        if (origin == null)
+            return null;
         logHook(origin, XposedInterface.PRIORITY_DEFAULT, hooker);
         XposedInterface.HookHandle handle = module.hook(origin).intercept(hooker);
         recordHook(origin, handle);
@@ -41,6 +31,8 @@ public abstract class BaseJavaHook extends BaseHook
 
     protected XposedInterface.HookHandle doHook(Executable origin, int priority, XposedInterface.Hooker hooker)
     {
+        if (origin == null)
+            return null;
         logHook(origin, priority, hooker);
         XposedInterface.HookHandle handle = module.hook(origin).setPriority(priority).intercept(hooker);
         recordHook(origin, handle);
@@ -49,6 +41,8 @@ public abstract class BaseJavaHook extends BaseHook
 
     protected XposedInterface.HookHandle doHookClInit(Class<?> origin, XposedInterface.Hooker hooker)
     {
+        if (origin == null)
+            return null;
         logHook(origin, XposedInterface.PRIORITY_DEFAULT, hooker);
         XposedInterface.HookHandle handle = module.hookClassInitializer(origin).intercept(hooker);
         recordHook(handle.getExecutable(), handle);
@@ -57,6 +51,8 @@ public abstract class BaseJavaHook extends BaseHook
 
     protected XposedInterface.HookHandle doHookClInit(Class<?> origin, int priority, XposedInterface.Hooker hooker)
     {
+        if (origin == null)
+            return null;
         logHook(origin, priority, hooker);
         XposedInterface.HookHandle handle = module.hookClassInitializer(origin).setPriority(priority).intercept(hooker);
         recordHook(handle.getExecutable(), handle);
@@ -117,6 +113,16 @@ public abstract class BaseJavaHook extends BaseHook
         Log.i(Logger.TAG, CYAN + callerInfo + LIME + str + PURPLE + target + GRAY + " (" + hookerName + ")" + RESET);
         if (module != null)
             module.log(Log.INFO, Logger.TAG, callerInfo + str + target + " (" + hookerName + ")");
+    }
+
+    private static void recordHook(Executable executable, XposedInterface.HookHandle handle)
+    {
+        hooks.compute(executable, (k, existing) ->
+        {
+            List<XposedInterface.HookHandle> handles = existing != null ? existing : new CopyOnWriteArrayList<>();
+            handles.add(handle);
+            return handles;
+        });
     }
 
     private static void logUnhook(XposedInterface.HookHandle handle)

@@ -158,6 +158,8 @@ public final class ZButtonHelper
 
     public static void ApplyStyle(Button button, int styleID) throws Exception
     {
+        if (applyStyle == null)
+            return;
         CheckType(button);
         applyStyle.invoke(button, styleID);
     }

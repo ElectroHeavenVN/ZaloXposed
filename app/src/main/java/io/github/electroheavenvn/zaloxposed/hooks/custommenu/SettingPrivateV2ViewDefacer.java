@@ -172,8 +172,6 @@ public final class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
                 .paramTypes("android.view.LayoutInflater", "android.widget.LinearLayout", "android.os.Bundle")
                 .addUsingString("EXTRA_CURRENT_SEEN_SETTING", StringMatchType.Equals)
             )), classLoader);
-        if (inflate == null)
-            return;
         doHook(inflate, 10, chain ->
         {
             Object result = chain.proceed();
@@ -205,8 +203,6 @@ public final class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
                 .addUsingString("allow_auto_friend_click", StringMatchType.Equals)
                 .addUsingString("SETTING_PRIVACY_APP", StringMatchType.Equals)
             )), classLoader);
-        if (initUI == null)
-            return;
         doHook(initUI, 10, chain ->
         {
             Object result = chain.proceed();
@@ -238,8 +234,6 @@ public final class SettingPrivateV2ViewDefacer extends SettingViewsDefacerBase
                 .addUsingField(FieldMatcher.create().name("str_title_setting_private"))
                 .addInvoke("Lcom/zing/zalo/zdesign/component/header/ZdsActionBar;->setMiddleTitle(Ljava/lang/String;)V")
             )), classLoader);
-        if (setActionBarTitle == null)
-            return;
         Field actionBarField = DexKitCache.GetField("ZaloXposedSettings_SettingPrivateV2View_ActionBar", () -> bridge.findField(FindField.create()
             .matcher(FieldMatcher.create()
                 .declaredClass("com.zing.zalo.ui.zviews.ZaloViewNewActionBar")

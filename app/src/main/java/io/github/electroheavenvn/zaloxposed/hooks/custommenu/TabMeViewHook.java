@@ -36,6 +36,7 @@ public class TabMeViewHook extends BaseJavaHook
     private static final int ZALOXPOSED_SETTINGS_MENU_ICON_DRAWABLE_ID = -666777;
     private static final int ZALOXPOSED_SETTINGS_2ND_ENTRYPOINT_ITEM_ID = 0x67676767;
     private static Method openView;
+    private static Method addItem;
     private static Field activityHost;
     @SuppressLint("StaticFieldLeak")
     private static View backupEntryButton;
@@ -52,23 +53,18 @@ public class TabMeViewHook extends BaseJavaHook
             Logger.e("Backup entry: cannot resolve action_menu_item_layout");
             return;
         }
-        Class<?> zaloViewActionBar = DexKitCache.GetClass("ZaloXposedSettings_ZaloViewActionBar", () -> bridge.findClass(FindClass.create()
-            .matcher(ClassMatcher.create()
-                .modifiers(Modifier.PUBLIC)
-                .addInterface("android.content.ComponentCallbacks")
-                .addInterface("android.view.View$OnCreateContextMenuListener")
-                .addUsingString("Can't access ViewModels from detached fragment: ", StringMatchType.Equals)
-                .addUsingString("Called getViewLifecycleOwner() but onCreateView() returned null", StringMatchType.Equals)
-                .addUsingString("Can't access the ZaloView View's LifecycleOwner when getView() is null i.e., before onCreateView() or after onDestroyView()", StringMatchType.Equals)
-                .addUsingString("Reuse ZaloView instance - Restarter must be created only during owner's initialization stage", StringMatchType.Equals)
-                .addUsingString("not attached to an activity", StringMatchType.Contains)
-            )), classLoader);
-        if (zaloViewActionBar == null)
-            return;
         activityHost = DexKitCache.GetField("ZaloXposedSettings_ZaloViewActionBar_ActivityHost", () -> bridge.findField(FindField.create()
             .matcher(FieldMatcher.create()
                 .modifiers(Modifier.PUBLIC)
-                .declaredClass(zaloViewActionBar)
+                .declaredClass(ClassMatcher.create()
+                    .modifiers(Modifier.PUBLIC)
+                    .addInterface("android.content.ComponentCallbacks")
+                    .addInterface("android.view.View$OnCreateContextMenuListener")
+                    .addUsingString("Can't access ViewModels from detached fragment: ", StringMatchType.Equals)
+                    .addUsingString("Called getViewLifecycleOwner() but onCreateView() returned null", StringMatchType.Equals)
+                    .addUsingString("Can't access the ZaloView View's LifecycleOwner when getView() is null i.e., before onCreateView() or after onDestroyView()", StringMatchType.Equals)
+                    .addUsingString("Reuse ZaloView instance - Restarter must be created only during owner's initialization stage", StringMatchType.Equals)
+                    .addUsingString("not attached to an activity", StringMatchType.Contains))
                 .type(ClassMatcher.create()
                     .modifiers(Modifier.PUBLIC | Modifier.INTERFACE)
                     .addMethod(MethodMatcher.create().name("getAssets"))
@@ -81,18 +77,17 @@ public class TabMeViewHook extends BaseJavaHook
                     .addMethod(MethodMatcher.create().name("isDestroyed"))
                     .addInterface("com.zing.zalo.activity.RequestPermissionInterface"))
             )), classLoader);
-        if (activityHost == null)
-            return;
-        openView = DexKitCache.GetMethod("ZaloXposedSettings_TabMeView_OpenView", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .declaredClass(activityHost.getType())
-                .returnType("void")
-                .paramCount(3)
-                .paramTypes(Class.class, Bundle.class, int.class)
-            )), classLoader);
-        if (openView == null)
-            return;
-        Method addItem = DexKitCache.GetMethod("ZaloXposedSettings_ActionBarMenu_AddItem", () -> bridge.findMethod(FindMethod.create()
+        if (activityHost != null)
+        {
+            openView = DexKitCache.GetMethod("ZaloXposedSettings_TabMeView_OpenView", () -> bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                    .declaredClass(activityHost.getType())
+                    .returnType("void")
+                    .paramCount(3)
+                    .paramTypes(Class.class, Bundle.class, int.class)
+                )), classLoader);
+        }
+        addItem = DexKitCache.GetMethod("ZaloXposedSettings_ActionBarMenu_AddItem", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.zview.actionbar.ActionBarMenu")
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
@@ -102,8 +97,6 @@ public class TabMeViewHook extends BaseJavaHook
                 .addUsingNumber(48.0f)
                 .addInvoke("Landroid/view/View;->getContext()Landroid/content/Context;")
             )), classLoader);
-        if (addItem == null)
-            return;
         Method onCreateActionBarMenu = DexKitCache.GetMethod("ZaloXposedSettings_MainTabView_OnCreateActionBarMenu", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.ui.maintab.MainTabView")
@@ -123,8 +116,6 @@ public class TabMeViewHook extends BaseJavaHook
                 .addInvoke("Landroid/view/View;->setId(I)V")
                 .addInvoke("Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V")
             )), classLoader);
-        if (onCreateActionBarMenu == null)
-            return;
         doHook(onCreateActionBarMenu, 10, chain ->
         {
             Object result = chain.proceed();
@@ -140,6 +131,8 @@ public class TabMeViewHook extends BaseJavaHook
                 if (view == null)
                     return result;
                 settingsButton = view;
+                if (addItem == null)
+                    return result;
                 FrameLayout item = (FrameLayout)addItem.invoke(actionBarMenu, ZALOXPOSED_SETTINGS_2ND_ENTRYPOINT_ITEM_ID, menuItemLayout, ZALOXPOSED_SETTINGS_MENU_ICON_DRAWABLE_ID);
                 if (item == null)
                     return result;
@@ -152,12 +145,15 @@ public class TabMeViewHook extends BaseJavaHook
                 {
                     try
                     {
+                        if (activityHost == null)
+                            return;
                         Object activityHostInst = activityHost.get(mainTabView);
                         if (activityHostInst == null)
                             return;
                         ZaloXposedSettingsMenu.isOpening = true;
                         Class<?> settingV2ViewClass = Class.forName("com.zing.zalo.ui.settings.SettingV2View", false, classLoader);
-                        openView.invoke(activityHostInst, settingV2ViewClass, null, 1);
+                        if (openView != null)
+                            openView.invoke(activityHostInst, settingV2ViewClass, null, 1);
                     }
                     catch (Throwable t) { Logger.e(t); }
                 });
@@ -183,8 +179,6 @@ public class TabMeViewHook extends BaseJavaHook
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
-        if (openView == null)
-            return;
         Class<?> tabMeViewClass = Class.forName("com.zing.zalo.ui.maintab.me.TabMeView", false, classLoader);
         List<Method> methods = DexKitCache.GetMethods("ZaloXposedSettings_TabMeView_EnableFullZInstant", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
@@ -195,11 +189,6 @@ public class TabMeViewHook extends BaseJavaHook
                 .addUsingNumber(0)
                 .addUsingNumber(1)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 1");
-            return;
-        }
         for (Method method : methods)
             doHook(method, 10, chain -> false);
         methods = DexKitCache.GetMethods("ZaloXposedSettings_TabMeView_GetItemList", () -> bridge.findMethod(FindMethod.create()
@@ -212,11 +201,6 @@ public class TabMeViewHook extends BaseJavaHook
                 .addUsingString("tab_me_account_and_security", StringMatchType.Equals)
                 .addUsingString("tab_me_business_tools", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 2");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, 10, chain ->
@@ -268,8 +252,6 @@ public class TabMeViewHook extends BaseJavaHook
                 .addUsingString("tab_me_open_item", StringMatchType.Equals)
                 .addUsingNumber(1350)
             )), classLoader);
-        if (onClick == null)
-            return;
         doHook(onClick, 10, chain ->
         {
             Object tabMeItem = chain.getArg(0);
@@ -293,12 +275,15 @@ public class TabMeViewHook extends BaseJavaHook
                 }
                 if (tabMeViewInst == null)
                     return chain.proceed();
+                if (activityHost == null)
+                    return chain.proceed();
                 Object activityHostInst = activityHost.get(tabMeViewInst);
                 if (activityHostInst != null)
                 {
                     ZaloXposedSettingsMenu.isOpening = true;
                     Class<?> settingV2ViewClass = Class.forName("com.zing.zalo.ui.settings.SettingV2View", false, classLoader);
-                    openView.invoke(activityHostInst, settingV2ViewClass, null, 1);
+                    if (openView != null)
+                        openView.invoke(activityHostInst, settingV2ViewClass, null, 1);
                 }
                 return null;
             }
@@ -313,8 +298,6 @@ public class TabMeViewHook extends BaseJavaHook
                 .addUsingField(FieldMatcher.create().name("str_getPrivacySettings_fromServer_fail").type(int.class))
                 .addUsingNumber(254)
             )), classLoader);
-        if (getPrivacySettingsFromServer == null)
-            return;
         doHook(getPrivacySettingsFromServer, 10, chain ->
         {
             if (ZaloXposedSettingsMenu.isOpening || ZaloXposedSettingsMenu.isOpenSettingMenu)

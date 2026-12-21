@@ -34,11 +34,6 @@ public class BlockSendSeenHook extends BaseJavaHook
                 .addUsingNumber(203)
                 .addUsingNumber(107)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 1");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -58,11 +53,6 @@ public class BlockSendSeenHook extends BaseJavaHook
                 .addUsingNumber(202)
                 .addUsingNumber(102)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 2");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

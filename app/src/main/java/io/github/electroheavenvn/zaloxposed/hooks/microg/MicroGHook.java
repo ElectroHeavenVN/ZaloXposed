@@ -33,6 +33,8 @@ import io.github.electroheavenvn.zaloxposed.utilities.CoreUtilityHelper;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 
+// Parts of this hook is implemented in native code.
+// Don't expect it to work without libZaloXposedNative.
 public class MicroGHook extends BaseJavaHook
 {
     private static final int MAX_ACCOUNTS_PERMISSION_ATTEMPTS = 5;
@@ -69,8 +71,6 @@ public class MicroGHook extends BaseJavaHook
                 .addUsingString("com.google", StringMatchType.Equals)
                 .addUsingField(FieldMatcher.create().name("sync_choose_account_option_add"))
             )), classLoader);
-        if (invalidateAccountList == null)
-            return;
         doHook(invalidateAccountList, 5, chain ->
         {
             if (!MorpheConstants.isEnableMicroG())
@@ -243,13 +243,12 @@ public class MicroGHook extends BaseJavaHook
 
     private static void refreshAccountList()
     {
-        Method refresher = invalidateAccountList;
         Object inst = accountListInst.get();
-        if (refresher == null || inst == null)
+        if (invalidateAccountList == null || inst == null)
             return;
         try
         {
-            refresher.invoke(inst, accountListSelection);
+            invalidateAccountList.invoke(inst, accountListSelection);
         }
         catch (Throwable t) { Logger.e(t); }
     }

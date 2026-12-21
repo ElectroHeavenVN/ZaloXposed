@@ -45,8 +45,6 @@ public class SilentTypingHook extends BaseJavaHook
                     .addUsingNumber(3600001)
                 )
             )), classLoader);
-        if (methods.isEmpty())
-            return;
         for (Method method : methods)
         {
             doHook(method, chain ->

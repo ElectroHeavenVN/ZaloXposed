@@ -117,8 +117,7 @@ public class ResourceHook extends BaseJavaHook
 
     private void hookImageView() throws Throwable
     {
-        Method method = ImageView.class.getDeclaredMethod("setImageResource", int.class);
-        doHook(method, 5, chain ->
+        doHook(ImageView.class.getDeclaredMethod("setImageResource", int.class), 5, chain ->
         {
             int resId = (int)chain.getArg(0);
             if (!isMapped(resId))
@@ -174,8 +173,7 @@ public class ResourceHook extends BaseJavaHook
     @SuppressLint("PrivateApi")
     private void hookResourcesImpl() throws Throwable
     {
-        Class<?> implCls = Class.forName("android.content.res.ResourcesImpl");
-        for (Method method : implCls.getDeclaredMethods())
+        for (Method method : Class.forName("android.content.res.ResourcesImpl").getDeclaredMethods())
         {
             String n = method.getName();
             boolean isLoad = n.equals("loadDrawable");

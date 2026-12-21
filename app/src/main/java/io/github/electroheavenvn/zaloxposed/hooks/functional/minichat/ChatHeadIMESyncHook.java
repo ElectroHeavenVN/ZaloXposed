@@ -36,7 +36,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
 import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
 import io.github.electroheavenvn.zaloxposed.utilities.Config;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
@@ -49,6 +48,7 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
     private static Class<?> upArrowLayout;
     private static Method getPointTo;
     private static Field kbMetricsHeight;
+    private static Field chatFrameLayoutKeyboardMetrics;
     private static final Map<View, State> states = Collections.synchronizedMap(new WeakHashMap<>());
 
     @Override
@@ -64,8 +64,6 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
         chatFrameLayout = Class.forName("com.zing.zalo.ui.chat.ChatFrameLayout", false, classLoader);
         upArrowLayout = Class.forName("com.zing.zalo.comm.chathead.minichat.ui.UpArrowLayout", false, classLoader);
         getPointTo = upArrowLayout.getDeclaredMethod("getPointTo");
-        if (getPointTo.getReturnType() != Point.class)
-            return;
         getPointTo.setAccessible(true);
         Method getSoftKeyboardHeight = DexKitCache.GetMethod("ChatHeadIMESync_KeyboardUtils_GetSoftKeyboardHeight", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
@@ -77,56 +75,59 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
                 .addUsingString("KeyboardUtils", StringMatchType.Equals)
                 .addUsingString("KeyboardUtils#getSoftKeyboardHeight", StringMatchType.Contains)
             )), classLoader);
-        if (getSoftKeyboardHeight == null)
-            return;
-        // Fuck Horizontal Class Merging
-        Class<?> keyboardMetrics = getSoftKeyboardHeight.getParameterTypes()[1];
-        kbMetricsHeight = DexKitCache.GetFieldRaw("ChatHeadIMESync_KeyboardMetrics_Height", classLoader);
-        try
+        Class<?> keyboardMetrics;
+        if (getSoftKeyboardHeight != null)
         {
-            // ctor(int size) are from LruCache, not KeyboardMetrics, may disappear in the future
-            Object keyboardMetricsInst = keyboardMetrics.getConstructor(int.class).newInstance(6767);
-            for (Field f : keyboardMetrics.getDeclaredFields())
+            // Fuck Horizontal Class Merging
+            keyboardMetrics = getSoftKeyboardHeight.getParameterTypes()[1];
+            kbMetricsHeight = DexKitCache.GetFieldRaw("ChatHeadIMESync_KeyboardMetrics_Height", classLoader);
+            try
             {
-                if (f.getType() != int.class)
-                    continue;
-                boolean accessible = f.isAccessible();
-                f.setAccessible(true);
-                Integer value = (Integer)f.get(keyboardMetricsInst);
-                if (value == null || 6767 != value)
+                // ctor(int size) are from LruCache, not KeyboardMetrics, may disappear in the future
+                Object keyboardMetricsInst = keyboardMetrics.getConstructor(int.class).newInstance(6767);
+                for (Field f : keyboardMetrics.getDeclaredFields())
                 {
-                    f.setAccessible(accessible);
-                    continue;
+                    if (f.getType() != int.class)
+                        continue;
+                    boolean accessible = f.isAccessible();
+                    f.setAccessible(true);
+                    Integer value = (Integer)f.get(keyboardMetricsInst);
+                    if (value == null || 6767 != value)
+                    {
+                        f.setAccessible(accessible);
+                        continue;
+                    }
+                    kbMetricsHeight = f;
+                    break;
                 }
-                kbMetricsHeight = f;
-                break;
             }
+            catch (Exception e)
+            {
+                Logger.e(e);
+                return;
+            }
+            if (kbMetricsHeight != null)
+                DexKitCache.SetFieldRaw("ChatHeadIMESync_KeyboardMetrics_Height", kbMetricsHeight);
         }
-        catch (Exception e)
+        else
+            keyboardMetrics = null;
+        Field visibleDisplayFrame;
+        if (keyboardMetrics != null)
         {
-            Logger.e(e);
-            return;
+            chatFrameLayoutKeyboardMetrics = DexKitCache.GetField("ChatHeadIMESync_ChatFrameLayout_KeyboardMetrics", () -> bridge.findField(FindField.create()
+                .matcher(FieldMatcher.create()
+                    .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                    .declaredClass(chatFrameLayout).type(keyboardMetrics)
+                )), classLoader);
+            visibleDisplayFrame = Arrays.stream(keyboardMetrics.getFields())
+                .filter(f -> f.getType() == Object.class || f.getType() == Rect.class)
+                .findFirst()
+                .orElse(null);
         }
-        if (kbMetricsHeight == null)
-            return;
-        DexKitCache.SetFieldRaw("ChatHeadIMESync_KeyboardMetrics_Height", kbMetricsHeight);
-        Field chatFrameLayoutKeyboardMetrics = DexKitCache.GetField("ChatHeadIMESync_ChatFrameLayout_KeyboardMetrics", () -> bridge.findField(FindField.create()
-            .matcher(FieldMatcher.create()
-                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-                .declaredClass(chatFrameLayout).type(keyboardMetrics)
-            )), classLoader);
-        if (chatFrameLayoutKeyboardMetrics == null)
-            return;
-        Field visibleDisplayFrame = Arrays.stream(keyboardMetrics.getFields())
-            .filter(f -> f.getType() == Object.class || f.getType() == Rect.class)
-            .findFirst()
-            .orElse(null);
-        if (visibleDisplayFrame == null)
-            return;
+        else
+            visibleDisplayFrame = null;
 
-
-        Method setWindowInsetsAnimationCallback = View.class.getDeclaredMethod("setWindowInsetsAnimationCallback", WindowInsetsAnimation.Callback.class);
-        doHook(setWindowInsetsAnimationCallback, chain ->
+        doHook(View.class.getDeclaredMethod("setWindowInsetsAnimationCallback", WindowInsetsAnimation.Callback.class), chain ->
         {
             if (!Config.getEnableChatHead())
                 return chain.proceed();
@@ -137,8 +138,7 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
             }
             return chain.proceed();
         });
-        Method dispatchApplyWindowInsets = View.class.getDeclaredMethod("dispatchApplyWindowInsets", WindowInsets.class);
-        doHook(dispatchApplyWindowInsets, chain ->
+        doHook(View.class.getDeclaredMethod("dispatchApplyWindowInsets", WindowInsets.class), chain ->
         {
             Object result = chain.proceed();
             if (!Config.getEnableChatHead())
@@ -153,9 +153,7 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
             }
             return result;
         });
-        Method onAttachedToWindow = View.class.getDeclaredMethod("onAttachedToWindow");
-        onAttachedToWindow.setAccessible(true);
-        doHook(onAttachedToWindow, chain ->
+        doHook(View.class.getDeclaredMethod("onAttachedToWindow"), chain ->
         {
             Object result = chain.proceed();
             if (!Config.getEnableChatHead())
@@ -167,9 +165,7 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
             }
             return result;
         });
-        Method onDetachedFromWindow = View.class.getDeclaredMethod("onDetachedFromWindow");
-        onDetachedFromWindow.setAccessible(true);
-        doHook(onDetachedFromWindow, chain ->
+        doHook(View.class.getDeclaredMethod("onDetachedFromWindow"), chain ->
         {
             Object result = chain.proceed();
             if (!Config.getEnableChatHead())
@@ -201,7 +197,9 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
             if (!(object instanceof View frame) || !chatFrameLayout.isInstance(object))
                 return result;
             View host = hostOf(frame);
-            if (host == null || !frame.isAttachedToWindow() || chatFrameLayoutKeyboardMetrics.get(frame) != model)
+            if (host == null || !frame.isAttachedToWindow() || chatFrameLayoutKeyboardMetrics == null || chatFrameLayoutKeyboardMetrics.get(frame) != model)
+                return result;
+            if (visibleDisplayFrame == null)
                 return result;
             if (!(visibleDisplayFrame.get(model) instanceof Rect rect))
                 return result;
@@ -222,6 +220,8 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
                 if (frame.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE)
                 {
                     View current = frame;
+                    if (getPointTo.getReturnType() != Point.class)
+                        return result;
                     while (current != host)
                     {
                         if (upArrowLayout.isInstance(current))
@@ -246,16 +246,15 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
                     remainingIme = remainingOcclusion(height, location[1], state.baselineHeight, state.baselineY, state.imeBottom);
                 }
                 Geometry geometry = geometry(height, frameTop, minimum, remainingIme, state.navBottom);
-                kbMetricsHeight.setInt(model, geometry.keyboardHeight);
+                if (kbMetricsHeight != null)
+                    kbMetricsHeight.setInt(model, geometry.keyboardHeight);
                 if (state.imeBottom > 0)
                     rect.bottom = geometry.visibleBottom;
             }
             catch (Throwable t) { Logger.e(t); }
             return result;
         });
-        Method getRealOffsetBottom = chatFrameLayout.getDeclaredMethod("getRealOffsetBottom");
-        getRealOffsetBottom.setAccessible(true);
-        doHook(getRealOffsetBottom, chain ->
+        doHook(chatFrameLayout.getDeclaredMethod("getRealOffsetBottom"), chain ->
         {
             Object result = chain.proceed();
             if (!Config.getEnableChatHead())
@@ -340,9 +339,7 @@ public class ChatHeadIMESyncHook extends BaseJavaHook
         Class<?> manager = Class.forName("android.view.WindowManagerImpl");
         for (String methodName : new String[] { "addView", "updateViewLayout" })
         {
-            Method method = manager.getDeclaredMethod(methodName, View.class, ViewGroup.LayoutParams.class);
-            method.setAccessible(true);
-            doHook(method, chain ->
+            doHook(manager.getDeclaredMethod(methodName, View.class, ViewGroup.LayoutParams.class), chain ->
             {
                 if (!Config.getEnableChatHead())
                     return chain.proceed();

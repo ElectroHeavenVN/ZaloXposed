@@ -47,11 +47,6 @@ public class TTLHook extends BaseJavaHook
                 .returnType("long")
                 .paramTypes("java.lang.String")
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

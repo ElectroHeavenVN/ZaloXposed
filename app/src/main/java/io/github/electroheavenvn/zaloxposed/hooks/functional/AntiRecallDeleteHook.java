@@ -38,11 +38,6 @@ public class AntiRecallDeleteHook extends BaseJavaHook
                 .addUsingNumber(15000)
                 .addUsingNumber(10209)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

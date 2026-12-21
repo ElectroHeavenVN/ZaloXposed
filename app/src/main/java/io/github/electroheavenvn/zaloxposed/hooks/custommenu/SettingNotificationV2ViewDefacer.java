@@ -425,8 +425,6 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
                 .paramCount(3)
                 .paramTypes("android.view.LayoutInflater", "android.widget.LinearLayout", "android.os.Bundle")
             )), classLoader);
-        if (inflate == null)
-            return;
         doHook(inflate, 10, chain ->
         {
             Object result = chain.proceed();
@@ -456,8 +454,6 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
                 .addInvoke("Lcom/zing/zalo/ui/settings/widget/ListItemSetting;->setOnClickListener(Landroid/view/View$OnClickListener;)V")
                 .addInvoke("Lcom/zing/zalo/ui/settings/widget/ListItemSetting;->setCheckedChangeListener(Landroid/widget/CompoundButton$OnCheckedChangeListener;)V")
             )), classLoader);
-        if (initUI == null)
-            return;
         doHook(initUI, 10, chain ->
         {
             Object result = chain.proceed();
@@ -489,8 +485,6 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
                 .addUsingField(FieldMatcher.create().name("str_setting_notification_title"))
                 .addInvoke("Lcom/zing/zalo/zdesign/component/header/ZdsActionBar;->setMiddleTitle(Ljava/lang/String;)V")
             )), classLoader);
-        if (setActionBarTitle == null)
-            return;
         Field actionBarField = DexKitCache.GetField("ZaloXposedSettings_SettingNotificationV2View_ActionBar", () -> bridge.findField(FindField.create()
             .matcher(FieldMatcher.create()
                 .declaredClass("com.zing.zalo.ui.zviews.ZaloViewNewActionBar")
@@ -529,8 +523,6 @@ public final class SettingNotificationV2ViewDefacer extends SettingViewsDefacerB
                 .addUsingField(FieldMatcher.create().name("str_num_people"))
                 .addInvoke("Lcom/zing/zalo/ui/settings/widget/ListItemSetting;->setSwitch(Z)V")
             )), classLoader);
-        if (lateLoad == null)
-            return;
         doHook(lateLoad, 10, chain ->
         {
             if (!deface)

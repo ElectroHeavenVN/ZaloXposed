@@ -105,8 +105,6 @@ public final class SettingV2ViewDefacer extends SettingViewsDefacerBase
                 .paramCount(3)
                 .paramTypes("android.view.LayoutInflater", "android.widget.LinearLayout", "android.os.Bundle")
             )), classLoader);
-        if (inflate == null)
-            return;
         doHook(inflate, 10, chain ->
         {
             Object result = chain.proceed();
@@ -131,8 +129,6 @@ public final class SettingV2ViewDefacer extends SettingViewsDefacerBase
                 .paramCount(0)
                 .addUsingString("WARNING_FULL_STORAGE_ENABLED_${UserID}", StringMatchType.Equals)
             )), classLoader);
-        if (initUI == null)
-            return;
         doHook(initUI, 10, chain ->
         {
             Object result = chain.proceed();
@@ -163,8 +159,6 @@ public final class SettingV2ViewDefacer extends SettingViewsDefacerBase
                 .addUsingField(FieldMatcher.create().name("setting_title"))
                 .addInvoke("Lcom/zing/zalo/zdesign/component/header/ZdsActionBar;->setMiddleTitle(Ljava/lang/String;)V")
             )), classLoader);
-        if (setActionBarTitle == null)
-            return;
         Field actionBarField = DexKitCache.GetField("ZaloXposedSettings_SettingV2View_ActionBar", () -> bridge.findField(FindField.create()
             .matcher(FieldMatcher.create()
                 .declaredClass("com.zing.zalo.ui.zviews.ZaloViewNewActionBar")

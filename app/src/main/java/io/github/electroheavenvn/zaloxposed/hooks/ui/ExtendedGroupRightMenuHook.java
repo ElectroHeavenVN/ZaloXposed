@@ -41,28 +41,22 @@ public class ExtendedGroupRightMenuHook extends BaseJavaHook
                 // .addUsingString("E2EE_BETA", StringMatchType.Equals)
                 // .addUsingString("ENABLE_TOOL_STORAGE_RIGHT_MENU_${UserID}", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
+        if (!methods.isEmpty())
         {
-            Logger.e("Target method not found 1");
-            return;
+            if (methods.size() > 1)
+                Logger.w("Multiple target methods found 1");
+            List<Method> methods2 = DexKitCache.GetMethods("ExtendedGroupRightMenu_GetItemsNewVer", () -> bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                    .name(methods.get(0).getName()) // override the same method in the parent class
+                    .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                    .returnType("java.util.ArrayList")
+                    .paramCount(0)
+                    .usingNumbers(84, 82, 10, 0, 2)
+                    .addInvoke("Landroid/text/SpannableString;-><init>(Ljava/lang/CharSequence;)V")
+                )), classLoader);
+            if (!methods2.isEmpty())
+                methods.addAll(methods2);
         }
-        if (methods.size() > 1)
-            Logger.w("Multiple target methods found 1");
-        List<Method> methods2 = DexKitCache.GetMethods("ExtendedGroupRightMenu_GetItemsNewVer", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .name(methods.get(0).getName()) // override the same method in the parent class
-                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-                .returnType("java.util.ArrayList")
-                .paramCount(0)
-                .usingNumbers(84, 82, 10, 0, 2)
-                .addInvoke("Landroid/text/SpannableString;-><init>(Ljava/lang/CharSequence;)V")
-            )), classLoader);
-        if (methods2.isEmpty())
-        {
-            Logger.e("Target method not found 2");
-            return;
-        }
-        methods.addAll(methods2);
         for (Method method : methods)
         {
             doHook(method, chain ->

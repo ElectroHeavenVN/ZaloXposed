@@ -8,6 +8,7 @@ import org.luckypray.dexkit.query.matchers.MethodMatcher;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.List;
 
 import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
@@ -31,33 +32,23 @@ public class RestoreGoogleDriveBackupHook extends BaseJavaHook
     private void hookRestoreOldGDriveBackupSection()
     {
         // Restore old Google Drive backup section in Text message backup settings
-        Class<?> smlBackupManager = DexKitCache.GetClass("RestoreGoogleDriveBackup_SMLBackupManager", () -> bridge.findClass(FindClass.create()
-            .matcher(ClassMatcher.create()
-                .modifiers(Modifier.PUBLIC | Modifier.FINAL)
-                .addUsingString("AUTO_BACKUP_PENDING_TIME", StringMatchType.Equals)
-                .addUsingString("SMLBackupManager", StringMatchType.Equals)
-                .addUsingString("BACKUP_RESTORE_SKIP_REASON_", StringMatchType.Equals)
-                // Matches log strings, may not be reliable
-                .addUsingString("Auto-backup setting: ", StringMatchType.Equals)
-                .addUsingString("Wifi-only mode: ", StringMatchType.Equals)
-                .addUsingString("Backup Info: ", StringMatchType.Equals)
-                .addUsingString("Last restore TS: ", StringMatchType.Equals)
-            )), classLoader);
-        if (smlBackupManager == null)
-            return;
         List<Method> methods = DexKitCache.GetMethods("RestoreGoogleDriveBackup_SMLBackupManager_ShowGDriveBackup", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
-                .declaredClass(smlBackupManager)
+                .declaredClass(ClassMatcher.create()
+                    .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                    .addUsingString("AUTO_BACKUP_PENDING_TIME", StringMatchType.Equals)
+                    .addUsingString("SMLBackupManager", StringMatchType.Equals)
+                    .addUsingString("BACKUP_RESTORE_SKIP_REASON_", StringMatchType.Equals)
+                    // Matches log strings, may not be reliable
+                    .addUsingString("Auto-backup setting: ", StringMatchType.Equals)
+                    .addUsingString("Wifi-only mode: ", StringMatchType.Equals)
+                    .addUsingString("Backup Info: ", StringMatchType.Equals)
+                    .addUsingString("Last restore TS: ", StringMatchType.Equals))
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
                 .returnType("boolean")
                 .paramCount(0)
                 .usingNumbers(2, 3)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 1");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -74,6 +65,7 @@ public class RestoreGoogleDriveBackupHook extends BaseJavaHook
         // Show new Google Drive backup section in Text message backup settings
         // This section is marked as "Maintenance-only features" ?
         // They tried really hard to push users to buy zCloud subscription!
+        List<Method> methods = new ArrayList<>();
         Class<?> zCloudManager = DexKitCache.GetClass("RestoreGoogleDriveBackup_zCloudManager", () -> bridge.findClass(FindClass.create()
             .matcher(ClassMatcher.create()
                 .modifiers(Modifier.PUBLIC | Modifier.ABSTRACT)
@@ -82,37 +74,33 @@ public class RestoreGoogleDriveBackupHook extends BaseJavaHook
                 .addUsingString("SMLZCloud", StringMatchType.Equals)
                 .addUsingString(" failed. Retrying in ", StringMatchType.Equals)
             )), classLoader);
-        if (zCloudManager == null)
-            return;
-        List<Method> methods = DexKitCache.GetMethods("RestoreGoogleDriveBackup_zCloudManager_ShowGDriveBackup", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .declaredClass(zCloudManager)
-                .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
-                .returnType("boolean")
-                .paramCount(0)
-                .addInvoke(MethodMatcher.create()
+        if (zCloudManager != null)
+        {
+            methods = DexKitCache.GetMethods("RestoreGoogleDriveBackup_zCloudManager_ShowGDriveBackup", () -> bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
                     .declaredClass(zCloudManager)
                     .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
                     .returnType("boolean")
                     .paramCount(0)
                     .addInvoke(MethodMatcher.create()
-                        .modifiers(Modifier.PUBLIC | Modifier.STATIC)
-                        .returnType("int")
-                        .paramCount(0)
-                        .addUsingString("ZALO_CLOUD_SUBSCRIPTION_PLAN_", StringMatchType.Equals)
-                    )
-                    .addInvoke(MethodMatcher.create()
                         .declaredClass(zCloudManager)
                         .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
                         .returnType("boolean")
                         .paramCount(0)
+                        .addInvoke(MethodMatcher.create()
+                            .modifiers(Modifier.PUBLIC | Modifier.STATIC)
+                            .returnType("int")
+                            .paramCount(0)
+                            .addUsingString("ZALO_CLOUD_SUBSCRIPTION_PLAN_", StringMatchType.Equals)
+                        )
+                        .addInvoke(MethodMatcher.create()
+                            .declaredClass(zCloudManager)
+                            .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
+                            .returnType("boolean")
+                            .paramCount(0)
+                        )
                     )
-                )
-            )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 2");
-            return;
+                )), classLoader);
         }
         for (Method method : methods)
         {

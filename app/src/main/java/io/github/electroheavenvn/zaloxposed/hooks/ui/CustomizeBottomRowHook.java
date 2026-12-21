@@ -29,11 +29,6 @@ public class CustomizeBottomRowHook extends BaseJavaHook
                 .paramTypes("int", "java.lang.String", "boolean")
                 .addUsingString("get XML preference -> force to db, need clean code: %s", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 1");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -57,11 +52,6 @@ public class CustomizeBottomRowHook extends BaseJavaHook
                 .addUsingString("enable_tabmore", StringMatchType.Equals)
                 .addUsingString("CONFIG_TABMORE", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 2");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -86,11 +76,6 @@ public class CustomizeBottomRowHook extends BaseJavaHook
                 .addUsingString("enable_global_search", StringMatchType.Equals)
                 .addUsingString("CONFIG_TABDISCOVERY", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 3");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

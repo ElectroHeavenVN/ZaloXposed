@@ -32,8 +32,7 @@ public class ConfigImportExportHook extends BaseJavaHook
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
-        Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
-        doHook(onActivityResult, 10, chain ->
+        doHook(Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class), 10, chain ->
         {
             int requestCode = (int)chain.getArg(0);
             if (requestCode != REQUEST_CODE_IMPORT_CONFIG)
@@ -127,10 +126,7 @@ public class ConfigImportExportHook extends BaseJavaHook
             }
             if (activity == null)
             {
-                new Handler(Looper.getMainLooper()).post(() ->
-                {
-                    Toast.makeText(context, S.tr("openFilePickerFailed"), Toast.LENGTH_SHORT).show();
-                });
+                new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, S.tr("openFilePickerFailed"), Toast.LENGTH_SHORT).show());
                 return;
             }
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);

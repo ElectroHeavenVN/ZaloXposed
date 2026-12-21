@@ -35,11 +35,6 @@ public class DisableZaloTrackingHook extends BaseJavaHook
                 .addUsingString("http://", StringMatchType.Equals)
                 .addUsingString("_id=?", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 1");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -72,11 +67,6 @@ public class DisableZaloTrackingHook extends BaseJavaHook
                 .addUsingString("--ZiNgMeEmAiL--\r\n", StringMatchType.Equals)
                 .addUsingString("error_message", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 2");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -104,11 +94,6 @@ public class DisableZaloTrackingHook extends BaseJavaHook
             .addUsingString("/tracking", StringMatchType.Equals)
             .addUsingString("STR_URL_UPLOAD_ZALO_TRACKING_BY_TYPE_%d", StringMatchType.Equals)
         )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 3");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -135,11 +120,6 @@ public class DisableZaloTrackingHook extends BaseJavaHook
                 .addUsingString("/uploadservicepublic", StringMatchType.Equals)
                 .addUsingString("/tracking", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 4");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

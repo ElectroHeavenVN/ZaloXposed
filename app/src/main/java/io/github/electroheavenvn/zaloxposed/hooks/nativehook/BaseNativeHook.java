@@ -20,6 +20,8 @@ public abstract class BaseNativeHook extends BaseHook
     {
         if (!(hooker instanceof XposedInterface.Hooker xHooker))
             throw new IllegalArgumentException("hooker must be an instance of XposedInterface.Hooker");
+        if (origin == null)
+            return null;
         return module.hook(origin).intercept(xHooker);
     }
 
@@ -27,6 +29,8 @@ public abstract class BaseNativeHook extends BaseHook
     {
         if (!(hooker instanceof XposedInterface.Hooker xHooker))
             throw new IllegalArgumentException("hooker must be an instance of XposedInterface.Hooker");
+        if (origin == null)
+            return null;
         return module.hook(origin).setPriority(priority).intercept(xHooker);
     }
 
@@ -44,6 +48,8 @@ public abstract class BaseNativeHook extends BaseHook
     {
         if (!(hooker instanceof XposedInterface.Hooker xHooker))
             throw new IllegalArgumentException("hooker must be an instance of XposedInterface.Hooker");
+        if (origin == null)
+            return null;
         return module.hookClassInitializer(origin).intercept(xHooker);
     }
 
@@ -51,6 +57,8 @@ public abstract class BaseNativeHook extends BaseHook
     {
         if (!(hooker instanceof XposedInterface.Hooker xHooker))
             throw new IllegalArgumentException("hooker must be an instance of XposedInterface.Hooker");
+        if (origin == null)
+            return null;
         return module.hookClassInitializer(origin).setPriority(priority).intercept(xHooker);
     }
 

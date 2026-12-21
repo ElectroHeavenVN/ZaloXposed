@@ -20,8 +20,7 @@ public class FakeOwnerHook extends BaseJavaHook
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
-        Constructor<?> constructor = JSONObject.class.getConstructor(String.class);
-        doHook(constructor, chain ->
+        doHook(JSONObject.class.getConstructor(String.class), chain ->
         {
             if (!Config.getEnableFakeGroupRole())
                 return chain.proceed();

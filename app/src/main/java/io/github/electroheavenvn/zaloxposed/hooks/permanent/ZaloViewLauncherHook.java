@@ -26,25 +26,21 @@ public class ZaloViewLauncherHook extends BaseJavaHook
                 .paramCount(3)
                 .paramTypes(Class.class, Bundle.class, int.class)
             )), classLoader);
-        if (openView == null)
-            return;
-        ZaloViewLauncher.get().Init(classLoader, openView);
-        Method onCreate = zaloActivity.getDeclaredMethod("onCreate", Bundle.class);
-        doHook(onCreate, 10, chain ->
+        if (openView != null)
+            ZaloViewLauncher.get().Init(classLoader, openView);
+        doHook(zaloActivity.getDeclaredMethod("onCreate", Bundle.class), 10, chain ->
         {
             Object result = chain.proceed();
             ZaloViewLauncher.get().Attach((Activity)chain.getThisObject());
             return result;
         });
-        Method onResume = zaloActivity.getDeclaredMethod("onResume");
-        doHook(onResume, 10, chain ->
+        doHook(zaloActivity.getDeclaredMethod("onResume"), 10, chain ->
         {
             Object result = chain.proceed();
             ZaloViewLauncher.get().Attach((Activity)chain.getThisObject());
             return result;
         });
-        Method onDestroy = zaloActivity.getDeclaredMethod("onDestroy");
-        doHook(onDestroy, 10, chain ->
+        doHook(zaloActivity.getDeclaredMethod("onDestroy"), 10, chain ->
         {
             ZaloViewLauncher.get().Detach((Activity)chain.getThisObject());
             return chain.proceed();

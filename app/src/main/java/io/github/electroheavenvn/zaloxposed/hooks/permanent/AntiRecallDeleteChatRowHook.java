@@ -38,6 +38,7 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
+        Class<?> chatRow = Class.forName("com.zing.zalo.ui.chat.chatrow.ChatRow", false, classLoader);
         Class<?> msgClass = DexKitCache.GetClass("AntiRecallDeleteChatRow_MsgClass", () -> bridge.findClass(FindClass.create()
             .matcher(ClassMatcher.create()
                 .addUsingString("gallery_save_video_detail", StringMatchType.Equals)
@@ -53,23 +54,18 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
                 .addUsingString("mentions", StringMatchType.Equals)
                 .addUsingString("reference", StringMatchType.Equals)
             )), classLoader);
-        if (msgClass == null)
-            return;
-        Class<?> chatRow = Class.forName("com.zing.zalo.ui.chat.chatrow.ChatRow", false, classLoader);
-        for (Field field : chatRow.getDeclaredFields())
+        if (msgClass != null)
         {
-            if (!field.getType().equals(msgClass))
-                continue;
-            field.setAccessible(true);
-            msgFields.add(field);
-        }
-        if (msgFields.isEmpty())
-        {
-            Logger.e("Target field not found");
-            return;
+            for (Field field : chatRow.getDeclaredFields())
+            {
+                if (!field.getType().equals(msgClass))
+                    continue;
+                field.setAccessible(true);
+                msgFields.add(field);
+            }
         }
         msgTypeField = DexKitCache.GetFieldRaw("AntiRecallDeleteChatRow_MsgClass_MsgType", classLoader);
-        if (msgTypeField == null)
+        if (msgTypeField == null && msgClass != null)
         {
             List<MethodData> methodsData = bridge.findMethod(FindMethod.create()
                 .matcher(MethodMatcher.create()
@@ -84,16 +80,16 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
                         .addUsingString("recommened.misscall", StringMatchType.Equals)
                         .usingNumbers(24, 26, 33, 34))
                 ));
-            if (methodsData.isEmpty())
+            if (!methodsData.isEmpty())
             {
-                Logger.e("Target method not found");
-                return;
+                if (methodsData.size() > 1)
+                    Logger.w("Multiple target methods found");
+                msgTypeField = methodsData.get(0).getUsingFields().get(0).getField().getFieldInstance(classLoader);
+                msgTypeField.setAccessible(true);
+                DexKitCache.SetFieldRaw("AntiRecallDeleteChatRow_MsgClass_MsgType", msgTypeField);
             }
-            if (methodsData.size() > 1)
-                Logger.w("Multiple target methods found");
-            msgTypeField = methodsData.get(0).getUsingFields().get(0).getField().getFieldInstance(classLoader);
-            msgTypeField.setAccessible(true);
-            DexKitCache.SetFieldRaw("AntiRecallDeleteChatRow_MsgClass_MsgType", msgTypeField);
+            else
+                Logger.e("Target method not found");
         }
         Method drawMethod = DexKitCache.GetMethod("AntiRecallDeleteChatRow_ChatRow_DrawMsgBubble", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
@@ -103,8 +99,6 @@ public class AntiRecallDeleteChatRowHook extends BaseJavaHook
                 .paramCount(5)
                 .paramTypes("android.graphics.Canvas", "int", "int", "int", "int")
             )), classLoader);
-        if (drawMethod == null)
-            return;
         doHook(drawMethod, chain ->
         {
             Object thisObj = chain.getThisObject();

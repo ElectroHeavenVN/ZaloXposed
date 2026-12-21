@@ -299,6 +299,8 @@ public final class Utils
     @Deprecated
     public static ArrayList<Instruction> Disassemble(Method method) throws IOException
     {
+        if (method == null)
+            return new ArrayList<>();
         long startTime = System.currentTimeMillis();
         try
         {
@@ -348,6 +350,8 @@ public final class Utils
     @Deprecated()
     public static ArrayList<Instruction> Disassemble(Class<?> clazz, String methodName) throws IOException
     {
+        if (clazz == null)
+            return new ArrayList<>();
         long startTime = System.currentTimeMillis();
         try 
         {

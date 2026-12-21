@@ -53,11 +53,6 @@ public class UnlockZStyleHook extends BaseJavaHook
                         )
                     ))
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

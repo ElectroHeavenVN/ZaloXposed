@@ -30,23 +30,13 @@ public class RestoreDevToolsMenuHook extends BaseJavaHook
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
-        Class<?> aboutViewClass;
-        try
-        {
-            aboutViewClass = Class.forName("com.zing.zalo.ui.settings.AboutView", false, classLoader);
-        }
-        catch (Throwable t)
-        {
-            Logger.e(t);
-            return;
-        }
         List<Method> methods = DexKitCache.GetMethods("RestoreDevToolsMenu_1", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
                 .paramCount(3)
                 .returnType("android.view.View")
                 .addUsingString("Missing required view with ID: ", StringMatchType.Equals)
-                .declaredClass(aboutViewClass)
+                .declaredClass("com.zing.zalo.ui.settings.AboutView")
             )), classLoader);
         for (Method method : methods)
         {
@@ -66,9 +56,8 @@ public class RestoreDevToolsMenuHook extends BaseJavaHook
     {
         if (view == null)
             return;
-        if (view instanceof ViewGroup)
+        if (view instanceof ViewGroup group)
         {
-            ViewGroup group = (ViewGroup)view;
             for (int i = 0; i < group.getChildCount(); i++)
                 unlockTree(group.getChildAt(i), listener);
         }

@@ -69,8 +69,6 @@ public class EnableShareHiddenStickerPackHook extends BaseJavaHook
                 .addUsingString(",\"iconPreview\":", StringMatchType.Equals)
                 .addUsingString(",\"isFree\":", StringMatchType.Equals)
             )), classLoader);
-        if (toJsonMethod == null)
-            return;
         Method onStickerPackOptionsClicked = DexKitCache.GetMethod("EnableShareHiddenStickerPack_OnStickerPackOptionsClicked", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .modifiers(Modifier.PUBLIC | Modifier.FINAL)
@@ -82,10 +80,7 @@ public class EnableShareHiddenStickerPackHook extends BaseJavaHook
                 .addUsingString("showArrow", StringMatchType.Equals)
                 .addUsingString("showTitle", StringMatchType.Equals)
             )), classLoader);
-        if (onStickerPackOptionsClicked == null)
-            return;
-        Method synchronizedMapClassGet = Class.forName("java.util.Collections$SynchronizedMap", false, classLoader).getDeclaredMethod("get", Object.class);
-        doHook(synchronizedMapClassGet, chain ->
+        doHook(Class.forName("java.util.Collections$SynchronizedMap", false, classLoader).getDeclaredMethod("get", Object.class), chain ->
         {
             if (!Config.getEnableShareHiddenStickerPack())
                 return chain.proceed();
@@ -94,35 +89,41 @@ public class EnableShareHiddenStickerPackHook extends BaseJavaHook
                 return chain.proceed();
             StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
             boolean calledFromOnStickerPackOptionsClicked = false;
-            for (StackTraceElement element : stackTrace)
+            if (onStickerPackOptionsClicked != null)
             {
-                if (element.getClassName().equals(onStickerPackOptionsClicked.getDeclaringClass().getName()) &&
-                    element.getMethodName().equals(onStickerPackOptionsClicked.getName()))
+                for (StackTraceElement element : stackTrace)
                 {
-                    calledFromOnStickerPackOptionsClicked = true;
-                    break;
+                    if (element.getClassName().equals(onStickerPackOptionsClicked.getDeclaringClass().getName()) &&
+                        element.getMethodName().equals(onStickerPackOptionsClicked.getName()))
+                    {
+                        calledFromOnStickerPackOptionsClicked = true;
+                        break;
+                    }
                 }
             }
             if (!calledFromOnStickerPackOptionsClicked)
                 return chain.proceed();
             Object result = chain.proceed();
-            if (result != null)
+            if (result != null && isHiddenField != null)
             {
-                stickerMap.put(result, (Integer) isHiddenField.get(result));
+                stickerMap.put(result, (Integer)isHiddenField.get(result));
                 isHiddenField.set(result, 0);
                 return result;
             }
             if (stickerInstance != null)
                 return stickerInstance;
-            try
+            if (isHiddenField != null && toJsonMethod != null)
             {
-                Class<?> stickerClass = toJsonMethod.getDeclaringClass();
-                Constructor<?> constructor = stickerClass.getDeclaredConstructor();
-                constructor.setAccessible(true);
-                stickerInstance = constructor.newInstance();
-                isHiddenField.set(stickerInstance, 0);
+                try
+                {
+                    Class<?> stickerClass = toJsonMethod.getDeclaringClass();
+                    Constructor<?> constructor = stickerClass.getDeclaredConstructor();
+                    constructor.setAccessible(true);
+                    stickerInstance = constructor.newInstance();
+                    isHiddenField.set(stickerInstance, 0);
+                }
+                catch (Exception e) { Logger.e(e); }
             }
-            catch (Exception e) { Logger.e(e); }
             return null;
         });
         loadFields();
@@ -133,34 +134,37 @@ public class EnableShareHiddenStickerPackHook extends BaseJavaHook
         isHiddenField = DexKitCache.GetFieldRaw("EnableShareHiddenStickerPack_StickerIsHidden", classLoader);
         if (isHiddenField != null)
             return;
-        ArrayList<Instruction> instructions = Utils.Disassemble(toJsonMethod);
-        /*
-            const-string v1, ",\"is_hidden\":"
-            invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-            iget v1, p0, Lw61/g;->n:I       # <<< isHidden field
-        */
-        for (int i = 0; i < instructions.size() - 2; i++)
+        if (toJsonMethod != null)
         {
-            Instruction instruction = instructions.get(i);
-            if (instruction.getOpcode() != Opcode.CONST_STRING)
-                continue;
-            ReferenceInstruction refInstruction = (ReferenceInstruction) instruction;
-            if (!(refInstruction.getReference() instanceof StringReference stringRef))
-                continue;
-            if (!",\"is_hidden\":".equals(stringRef.getString()))
-                continue;
-            Instruction nextInstruction = instructions.get(i + 1);
-            if (nextInstruction.getOpcode() != Opcode.INVOKE_VIRTUAL)
-                continue;
-            Instruction nextNextInstr = instructions.get(i + 2);
-            if (nextNextInstr.getOpcode() != Opcode.IGET)
-                continue;
-            if (!(nextNextInstr instanceof ReferenceInstruction referenceInstruction))
-                continue;
-            FieldReference field = (FieldReference)referenceInstruction.getReference();
-            String fieldName = field.getName();
-            isHiddenField = toJsonMethod.getDeclaringClass().getDeclaredField(fieldName);
-            break;
+            ArrayList<Instruction> instructions = Utils.Disassemble(toJsonMethod);
+            /*
+                const-string v1, ",\"is_hidden\":"
+                invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                iget v1, p0, Lw61/g;->n:I       # <<< isHidden field
+            */
+            for (int i = 0; i < instructions.size() - 2; i++)
+            {
+                Instruction instruction = instructions.get(i);
+                if (instruction.getOpcode() != Opcode.CONST_STRING)
+                    continue;
+                ReferenceInstruction refInstruction = (ReferenceInstruction)instruction;
+                if (!(refInstruction.getReference() instanceof StringReference stringRef))
+                    continue;
+                if (!",\"is_hidden\":".equals(stringRef.getString()))
+                    continue;
+                Instruction nextInstruction = instructions.get(i + 1);
+                if (nextInstruction.getOpcode() != Opcode.INVOKE_VIRTUAL)
+                    continue;
+                Instruction nextNextInstr = instructions.get(i + 2);
+                if (nextNextInstr.getOpcode() != Opcode.IGET)
+                    continue;
+                if (!(nextNextInstr instanceof ReferenceInstruction referenceInstruction))
+                    continue;
+                FieldReference field = (FieldReference)referenceInstruction.getReference();
+                String fieldName = field.getName();
+                isHiddenField = toJsonMethod.getDeclaringClass().getDeclaredField(fieldName);
+                break;
+            }
         }
         if (isHiddenField == null)
         {

@@ -41,8 +41,6 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                     .addUsingString("LAST_SELECTION_MEDIA_QUALITY_", StringMatchType.Equals))
                 .usingNumbers(1, 2, 3, 4, 5)
             )), classLoader);
-        if (getCurrentQuality == null)
-            return;
         doHook(getCurrentQuality, chain ->
         {
             if (!Config.getUnlockZCloud())
@@ -60,8 +58,6 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                 .addUsingString("Cannot show ZaloView, return. mParentZaloView.mInnerView is null", StringMatchType.Equals)
                 .addUsingNumber(16908290)
             )), classLoader);
-        if (openView == null)
-            return;
         doHook(openView, chain ->
         {
             if (!Config.getUnlockZCloud())
@@ -87,11 +83,6 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                 .addUsingString("bol_extra_photo_hd", StringMatchType.Equals)
                 .addUsingString("bol_extra_photo_original", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target methods not found 1");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -126,8 +117,6 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                     .addUsingString("fileExt", StringMatchType.Equals)
                     .addUsingString("invalid original rich content. Must be ChatRichContentPhoto", StringMatchType.Equals))
             )), classLoader);
-        if (sendImageFromCamera == null)
-            return;
         doHook(sendImageFromCamera, chain ->
         {
             if (!Config.getUnlockZCloud())
@@ -154,35 +143,34 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                 .addUsingNumber(7)
                 .addUsingNumber(3)  // quality
             ));
-            if (methodDataList.isEmpty())
+            if (!methodDataList.isEmpty())
             {
-                Logger.e("Target method not found 2");
-                return;
-            }
-            if (methodDataList.size() > 1)
-                Logger.w("Multiple target methods found");
-            Object cameraInputParams = methodDataList.get(0).getMethodInstance(classLoader).invoke(null, "12345678");
-            if (cameraInputParams == null)
-                return;
-            for (Field intField : cameraInputParams.getClass().getDeclaredFields())
-            {
-                if (intField.getType() != int.class)
-                    continue;
-                if (Modifier.isStatic(intField.getModifiers()))
-                    continue;
-                boolean accessible = intField.isAccessible();
-                intField.setAccessible(true);
-                if (3 == intField.getInt(cameraInputParams))
+                if (methodDataList.size() > 1)
+                    Logger.w("Multiple target methods found");
+                Object cameraInputParams = methodDataList.get(0).getMethodInstance(classLoader).invoke(null, "12345678");
+                if (cameraInputParams != null)
                 {
-                    cameraInputQuality = intField;
-                    DexKitCache.SetFieldRaw("DefaultOriginalQuality_CameraInputParams_Quality", cameraInputQuality);
-                    break;
+                    for (Field intField : cameraInputParams.getClass().getDeclaredFields())
+                    {
+                        if (intField.getType() != int.class)
+                            continue;
+                        if (Modifier.isStatic(intField.getModifiers()))
+                            continue;
+                        boolean accessible = intField.isAccessible();
+                        intField.setAccessible(true);
+                        if (3 == intField.getInt(cameraInputParams))
+                        {
+                            cameraInputQuality = intField;
+                            DexKitCache.SetFieldRaw("DefaultOriginalQuality_CameraInputParams_Quality", cameraInputQuality);
+                            break;
+                        }
+                        intField.setAccessible(accessible);
+                    }
                 }
-                intField.setAccessible(accessible);
             }
+            else
+                Logger.e("Target method not found 2");
         }
-        if (cameraInputQuality == null)
-            return;
         Method loadFromCameraInputParams = DexKitCache.GetMethod("DefaultOriginalQuality_SendImageFromCamera", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .declaredClass("com.zing.zalo.camera.ZaloCameraView")
@@ -192,8 +180,6 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                 .paramTypes("com.zing.zalo.camera.common.models.CameraInputParams")
                 .usingNumbers(0, 1, 2, 3, 4, 5)
             )), classLoader);
-        if (loadFromCameraInputParams == null)
-            return;
         doHook(loadFromCameraInputParams, chain ->
         {
             if (!Config.getUnlockZCloud())
@@ -202,6 +188,8 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                 return chain.proceed();
             Object inputParams = chain.getArg(0);
             if (inputParams == null)
+                return chain.proceed();
+            if (cameraInputQuality == null)
                 return chain.proceed();
             cameraInputQuality.setInt(inputParams, 5);
             return chain.proceed(new Object[] { inputParams });
@@ -214,8 +202,6 @@ public class DefaultOriginalQualityHook extends BaseJavaHook
                 .paramTypes(String.class, String.class, boolean.class, boolean.class, String.class, null, null, int.class, null, null)
                 .addInvoke("Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z")
             )), classLoader);
-        if (sendImg == null)
-            return;
         doHook(sendImg, chain ->
         {
             if (!Config.getUnlockZCloud())

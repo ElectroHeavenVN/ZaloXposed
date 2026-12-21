@@ -37,11 +37,6 @@ public class HideAdsHook extends BaseJavaHook
                 .addUsingField(FieldMatcher.create().name("warning_low_storage_banner"))
                 .addUsingField(FieldMatcher.create().name("latest_mention_description_footer"))
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 1");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -72,11 +67,6 @@ public class HideAdsHook extends BaseJavaHook
                 .paramCount(2)
                 .paramTypes(null, "android.view.View")
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 2");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -109,11 +99,6 @@ public class HideAdsHook extends BaseJavaHook
                     .addUsingString("/api/qos/uploadv2", StringMatchType.Equals)
                     .addUsingString("/zalocloudqos", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found 3");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

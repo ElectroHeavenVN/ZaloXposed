@@ -83,8 +83,6 @@ public final class BilibiliThemeHook extends BaseJavaHook
                 .addUsingString("http://", StringMatchType.Equals)
                 .addUsingString("tel:", StringMatchType.Equals)
             )), classLoader);
-        if (method == null)
-            return;
         doHook(method, chain ->
         {
             Intent intent = (Intent)chain.getArg(0);
@@ -127,8 +125,7 @@ public final class BilibiliThemeHook extends BaseJavaHook
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
-        Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
-        doHook(onActivityResult, 10, chain ->
+        doHook(Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class), 10, chain ->
         {
             int requestCode = (int)chain.getArg(0);
             if (requestCode != BilibiliThemeManager.REQUEST_CODE_PICK_THEME_ZIPS)
@@ -140,26 +137,24 @@ public final class BilibiliThemeHook extends BaseJavaHook
                 BilibiliThemeManager.HandlePickedThemeFiles(activity, data);
             return null;
         });
-        try
+        if (Build.VERSION.SDK_INT >= 35)
         {
             doHook(Activity.class.getDeclaredMethod("onConfigurationChanged", Class.forName("android.content.res.Configuration")), chain ->
             {
                 Object result = chain.proceed();
                 try
                 {
-                    if (android.os.Build.VERSION.SDK_INT >= 35)
-                        syncNavBarBackdrop((Activity)chain.getThisObject());
+                    syncNavBarBackdrop((Activity)chain.getThisObject());
                 }
                 catch (Throwable t) { Logger.e(t); }
                 return result;
             });
         }
-        catch (Throwable t) { Logger.e(t); }
     }
 
     private static void syncNavBarBackdrop(Activity activity)
     {
-        if (android.os.Build.VERSION.SDK_INT < 35)
+        if (Build.VERSION.SDK_INT < 35)
         {
             forceOpaqueNavBar(activity.getWindow());
             return;

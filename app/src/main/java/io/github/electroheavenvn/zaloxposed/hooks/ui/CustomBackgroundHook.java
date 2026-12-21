@@ -58,11 +58,6 @@ public class CustomBackgroundHook extends BaseJavaHook
                 .paramTypes("android.view.LayoutInflater", "android.view.ViewGroup", "android.os.Bundle")
                 .addUsingString("onCreateView", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
@@ -102,8 +97,7 @@ public class CustomBackgroundHook extends BaseJavaHook
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
-        Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
-        doHook(onActivityResult, 10, chain ->
+        doHook(Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class), 10, chain ->
         {
             int requestCode = (int)chain.getArg(0);
             if (requestCode != REQUEST_CODE_PICK_BACKGROUND)

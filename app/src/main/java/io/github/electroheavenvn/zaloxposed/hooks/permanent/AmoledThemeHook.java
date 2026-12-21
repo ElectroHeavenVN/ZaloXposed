@@ -401,16 +401,17 @@ public class AmoledThemeHook extends BaseJavaHook
                     .addInvoke("Landroid/content/Context;->getResources()Landroid/content/res/Resources;")
                 )
             )), classLoader);
-        if (themeController == null)
-            return;
-        refreshThemeMethod = DexKitCache.GetMethod("AmoledTheme_RefreshTheme", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .modifiers(Modifier.PUBLIC | Modifier.STATIC)
-                .returnType("void")
-                .paramCount(2)
-                .paramTypes(Context.class, int.class)
-                .addInvoke(MethodMatcher.create().declaredClass(themeController).paramCount(4))
-            )), classLoader);
+        if (themeController != null)
+        {
+            refreshThemeMethod = DexKitCache.GetMethod("AmoledTheme_RefreshTheme", () -> bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                    .modifiers(Modifier.PUBLIC | Modifier.STATIC)
+                    .returnType("void")
+                    .paramCount(2)
+                    .paramTypes(Context.class, int.class)
+                    .addInvoke(MethodMatcher.create().declaredClass(themeController).paramCount(4))
+                )), classLoader);
+        }
         Class<?> eventClass = DexKitCache.GetClass("AmoledTheme_ThemeChangedEvent", () -> bridge.findClass(FindClass.create()
             .matcher(ClassMatcher.create()
                 .addUsingString("ThemeChanged(oldTheme=", StringMatchType.Equals)
@@ -469,36 +470,37 @@ public class AmoledThemeHook extends BaseJavaHook
                     .addInvoke("Landroid/os/Handler;->sendEmptyMessage(I)Z")
                 )), classLoader);
         }
-        Method themedColor = DexKitCache.GetMethod("AmoledTheme_ThemedColor", () -> bridge.findMethod(FindMethod.create()
-            .matcher(MethodMatcher.create()
-                .declaredClass(themeController)
-                .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
-                .returnType("int")
-                .paramCount(2)
-                .paramTypes(Context.class, int.class)
-            )), classLoader);
-        if (themedColor == null)
-            return;
-        doHook(themedColor, chain ->
+        if (themeController != null)
         {
-            if (!isAmoledActive())
-                return chain.proceed();
-            Resources res = ((Context)chain.getArg(0)).getResources();
-            int attrId = (int)chain.getArg(1);
-            if (keepOriginal(safeName(res, attrId)))
-                return chain.proceed();
-            Integer byName = amoledColor(res, attrId);
-            if (byName != null)
-                return byName;
-            Object result = chain.proceed();
-            if (result instanceof Integer)
+            Method themedColor = DexKitCache.GetMethod("AmoledTheme_ThemedColor", () -> bridge.findMethod(FindMethod.create()
+                .matcher(MethodMatcher.create()
+                    .declaredClass(themeController)
+                    .modifiers(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL)
+                    .returnType("int")
+                    .paramCount(2)
+                    .paramTypes(Context.class, int.class)
+                )), classLoader);
+            doHook(themedColor, chain ->
             {
-                Integer mapped = remap((Integer)result);
-                if (mapped != null)
-                    return mapped;
-            }
-            return result;
-        });
+                if (!isAmoledActive())
+                    return chain.proceed();
+                Resources res = ((Context)chain.getArg(0)).getResources();
+                int attrId = (int)chain.getArg(1);
+                if (keepOriginal(safeName(res, attrId)))
+                    return chain.proceed();
+                Integer byName = amoledColor(res, attrId);
+                if (byName != null)
+                    return byName;
+                Object result = chain.proceed();
+                if (result instanceof Integer)
+                {
+                    Integer mapped = remap((Integer)result);
+                    if (mapped != null)
+                        return mapped;
+                }
+                return result;
+            });
+        }
         doHook(TypedArray.class.getMethod("getColor", int.class, int.class), chain ->
         {
             if (!isAmoledActive())
@@ -592,8 +594,6 @@ public class AmoledThemeHook extends BaseJavaHook
                 .paramCount(3)
                 .paramTypes("android.view.LayoutInflater", "android.widget.LinearLayout", "android.os.Bundle")
             )), classLoader);
-        if (inflate == null)
-            return;
         doHook(inflate, 10, chain ->
         {
             Object result = chain.proceed();

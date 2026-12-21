@@ -45,8 +45,7 @@ public class CustomCallRingtoneHook extends BaseJavaHook
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
-        Method onActivityResult = Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class);
-        doHook(onActivityResult, 10, chain ->
+        doHook(Activity.class.getDeclaredMethod("onActivityResult", int.class, int.class, Intent.class), 10, chain ->
         {
             int requestCode = (int)chain.getArg(0);
             if (requestCode != REQUEST_CODE_PICK_RINGTONE)
@@ -71,8 +70,6 @@ public class CustomCallRingtoneHook extends BaseJavaHook
                 .addUsingField("Landroid/os/Build$VERSION;->SDK_INT:I")
                 .addUsingNumber(33)
             )), classLoader);
-        if (ring == null)
-            return;
         doHook(ring, chain ->
         {
             if (!Config.getEnableCustomRingtone())

@@ -29,11 +29,6 @@ public class EnableLabelHook extends BaseJavaHook
                 .paramCount(2)
                 .paramTypes("java.lang.String", "int")
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

@@ -39,10 +39,7 @@ public class FakeAdminHook extends BaseJavaHook
                 .addUsingString("memberIds", StringMatchType.Equals)
                 .addUsingString("currentMems", StringMatchType.Equals)
             )), classLoader);
-        if (groupDAO == null)
-            return;
-        Method method = JSONObject.class.getMethod("optJSONArray", String.class);
-        doHook(method, chain ->
+        doHook(JSONObject.class.getMethod("optJSONArray", String.class), chain ->
         {
             if (!Config.getEnableFakeGroupRole())
                 return chain.proceed();
@@ -50,6 +47,8 @@ public class FakeAdminHook extends BaseJavaHook
                 return chain.proceed();
             String key = (String) chain.getArg(0);
             if (!"adminIds".equals(key) && !"admins".equals(key))
+                return chain.proceed();
+            if (groupDAO == null)
                 return chain.proceed();
             StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
             boolean calledFromClazz = false;

@@ -35,13 +35,7 @@ public class HideFullscreenEffectsHook extends BaseJavaHook
                 .addUsingNumber(0)
                 .addUsingNumber(14)
                 .addUsingNumber(40)
-
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->

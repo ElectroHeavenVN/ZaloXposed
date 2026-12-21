@@ -30,11 +30,6 @@ public class RestoreProfileMusicHook extends BaseJavaHook
                 .paramTypes("java.lang.String", "boolean", "boolean", "boolean")
                 .addUsingString("get XML preference -> force to db, need clean code: %s", StringMatchType.Equals)
             )), classLoader);
-        if (methods.isEmpty())
-        {
-            Logger.e("Target method not found");
-            return;
-        }
         for (Method method : methods)
         {
             doHook(method, chain ->
