@@ -241,6 +241,7 @@ public final class S
         trans.put("overwriteThemeTitle", new String[] { "Theme already exists", "Chủ đề đã tồn tại" });
         trans.put("overwriteThemeSingleMessageFormat", new String[] { "Theme \"%s\" already exists. Do you want to overwrite it?", "Chủ đề \"%s\" đã tồn tại. Bạn có muốn ghi đè không?" });
         trans.put("overwriteThemeMultipleMessageFormat", new String[] { "%d themes already exist:\n%s\n\nDo you want to overwrite them?", "%d chủ đề đã tồn tại:\n%s\n\nBạn có muốn ghi đè tất cả không?" });
+        trans.put("otherPatchesDetected", new String[] { "Other patch(es) detected, some exclusive features will be disabled.", "Phát hiện bản vá khác, một số tính năng độc quyền sẽ bị vô hiệu hoá." });
     }
 
     public static String tr(String key)

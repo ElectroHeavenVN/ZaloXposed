@@ -29,7 +29,7 @@ import io.github.electroheavenvn.zaloxposed.hooks.custommenu.*;
 import io.github.electroheavenvn.zaloxposed.hooks.functional.*;
 import io.github.electroheavenvn.zaloxposed.hooks.functional.minichat.*;
 import io.github.electroheavenvn.zaloxposed.hooks.microg.MicroGHook;
-import io.github.electroheavenvn.zaloxposed.hooks.morphe.FixProviderHook;
+import io.github.electroheavenvn.zaloxposed.hooks.morphe.*;
 import io.github.electroheavenvn.zaloxposed.hooks.nativehook.BaseNativeHook;
 import io.github.electroheavenvn.zaloxposed.hooks.nativehook.NativeHook;
 import io.github.electroheavenvn.zaloxposed.hooks.permanent.*;
@@ -80,6 +80,7 @@ public class ZaloXposedModule extends XposedModule
         hooks.add(new AmoledThemeHook());
         hooks.add(new MicroGHook());
         hooks.add(new TestHook());
+        hooks.add(new OtherPatchesWarningHook());
         if (MorpheConstants.isPatchedByMorphe())
             hooks.add(new FixProviderHook());
 
