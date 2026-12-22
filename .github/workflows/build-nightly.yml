@@ -141,9 +141,12 @@ jobs:
               --prerelease
           fi
 
-          gh release upload native-lib "$RUNNER_TEMP/Output.zip#Nightly.zip" \
+          gh release delete-asset native-lib Nightly.zip \
             --repo ElectroHeavenVN/ZaloXposed \
-            --clobber
+            --yes 2>/dev/null || true
+
+          gh release upload native-lib "$RUNNER_TEMP/Output.zip#Nightly.zip" \
+            --repo ElectroHeavenVN/ZaloXposed
 
       - name: Recreate nightly tag
         run: |

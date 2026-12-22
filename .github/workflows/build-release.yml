@@ -161,9 +161,12 @@ jobs:
               --notes "This release contains the native library (libZaloXposedNative.so) for development purpose. Extract the zip file in the ZaloXposedNative directory, created at the root of the project."
           fi
 
-          gh release upload native-lib "$RUNNER_TEMP/Output.zip#Release.zip" \
+          gh release delete-asset native-lib Release.zip \
             --repo ElectroHeavenVN/ZaloXposed \
-            --clobber
+            --yes 2>/dev/null || true
+
+          gh release upload native-lib "$RUNNER_TEMP/Output.zip#Release.zip" \
+            --repo ElectroHeavenVN/ZaloXposed
 
       - name: Upload APK to release
         uses: softprops/action-gh-release@v3
