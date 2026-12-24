@@ -73,7 +73,7 @@ jobs:
             echo "Using native libraries from the private repository."
             GH_TOKEN="$PRIVATE_GH_TOKEN" gh api "$PRIVATE_ASSET_URL" \
               --header 'Accept: application/octet-stream' \
-              > "$RUNNER_TEMP/Output.zip"
+              > "$RUNNER_TEMP/Release.zip"
           else
             echo "Private native-library source unavailable. Falling back to public native-lib release."
             PUBLIC_ASSET_URL="$(GH_TOKEN="$PUBLIC_GH_TOKEN" gh api \
@@ -86,10 +86,10 @@ jobs:
 
             GH_TOKEN="$PUBLIC_GH_TOKEN" gh api "$PUBLIC_ASSET_URL" \
               --header 'Accept: application/octet-stream' \
-              > "$RUNNER_TEMP/Output.zip"
+              > "$RUNNER_TEMP/Release.zip"
           fi
 
-          unzip -q -o "$RUNNER_TEMP/Output.zip" -d ZaloXposedNative
+          unzip -q -o "$RUNNER_TEMP/Release.zip" -d ZaloXposedNative
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -165,7 +165,7 @@ jobs:
             --repo ElectroHeavenVN/ZaloXposed \
             --yes 2>/dev/null || true
 
-          gh release upload native-lib "$RUNNER_TEMP/Output.zip#Release.zip" \
+          gh release upload native-lib "$RUNNER_TEMP/Release.zip" \
             --repo ElectroHeavenVN/ZaloXposed
 
       - name: Upload APK to release
@@ -175,6 +175,7 @@ jobs:
           files: release/*.apk
 
       - name: Sync README to Xposed Modules Repo
+        if: ${{ github.repository == 'ElectroHeavenVN/ZaloXposed' }}
         env:
           GH_TOKEN: ${{ secrets.XPOSED_REPO_TOKEN }}
           TARGET_REPO: Xposed-Modules-Repo/io.github.electroheavenvn.zaloxposed
@@ -229,6 +230,7 @@ jobs:
           fi
 
       - name: Publish APK to Xposed Modules Repo
+        if: ${{ github.repository == 'ElectroHeavenVN/ZaloXposed' }}
         env:
           GH_TOKEN: ${{ secrets.XPOSED_REPO_TOKEN }}
           TARGET_REPO: Xposed-Modules-Repo/io.github.electroheavenvn.zaloxposed
