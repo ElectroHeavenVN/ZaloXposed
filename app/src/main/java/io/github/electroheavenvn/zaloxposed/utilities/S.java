@@ -235,12 +235,14 @@ public final class S
         trans.put("bilibiliThemesAdded", new String[] { "Added %d theme(s), skipped %d duplicate(s).", "Đã thêm %d chủ đề, bỏ qua %d chủ đề trùng." });
         trans.put("bilibiliThemesAddedWithErrors", new String[] { "Added %d theme(s), skipped %d duplicate(s), failed %d.", "Đã thêm %d chủ đề, bỏ qua %d chủ đề trùng, thất bại %d." });
         trans.put("bilibiliThemesFailed", new String[] { "No valid theme zip selected", "Không có tệp zip chủ đề hợp lệ nào được chọn" });
-        trans.put("downloadThemeFailed", new String[] { "Failed to download theme", "Tải chủ đề thất bại" });
+        trans.put("downloadThemeFailed", new String[] { "Failed to download theme: %d", "Tải chủ đề thất bại: %d" });
         trans.put("overwrite", new String[] { "Overwrite", "Ghi đè" });
         trans.put("skip", new String[] { "Skip", "Bỏ qua" });
         trans.put("overwriteThemeTitle", new String[] { "Theme already exists", "Chủ đề đã tồn tại" });
         trans.put("overwriteThemeSingleMessageFormat", new String[] { "Theme \"%s\" already exists. Do you want to overwrite it?", "Chủ đề \"%s\" đã tồn tại. Bạn có muốn ghi đè không?" });
         trans.put("overwriteThemeMultipleMessageFormat", new String[] { "%d themes already exist:\n%s\n\nDo you want to overwrite them?", "%d chủ đề đã tồn tại:\n%s\n\nBạn có muốn ghi đè tất cả không?" });
+        trans.put("downloadThemeFromUrlFailed", new String[] { "Failed to download %s theme", "Tải chủ đề %s thất bại" });
+        trans.put("bilibiliThemesAddedFromUrl", new String[] { "Theme %s downloaded.", "Đã tải chủ đề %s." });
         trans.put("otherPatchesDetected", new String[] { "Other patch(es) detected, some exclusive features will be disabled.", "Phát hiện bản vá khác, một số tính năng độc quyền sẽ bị vô hiệu hoá." });
     }
 

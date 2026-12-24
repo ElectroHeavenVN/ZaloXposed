@@ -331,7 +331,7 @@ public final class BilibiliThemeManager
         if (TextUtils.isEmpty(url) || TextUtils.isEmpty(url.trim()))
         {
             if (appContext != null)
-                BilibiliThemeUtils.ShowToast(appContext, S.tr("downloadThemeFailed"));
+                BilibiliThemeUtils.ShowToast(appContext, S.tr("downloadThemeFailed", 2));
             return;
         }
         String trimmedUrl = url.trim();
@@ -341,19 +341,18 @@ public final class BilibiliThemeManager
             if (themesDir == null)
             {
                 if (appContext != null)
-                    BilibiliThemeUtils.ShowToast(appContext, S.tr("downloadThemeFailed"));
+                    BilibiliThemeUtils.ShowToast(appContext, S.tr("downloadThemeFailed", 3));
                 return;
             }
             ImportCounts counts = importThemeZipFromUrl(trimmedUrl, themesDir);
             if (appContext == null)
                 return;
+            String themeID = url.replace("https://zalo.me/ElectroHeavenVN/ZaloXposed/install-theme?id=", "");
             String message;
-            if (counts.added == 0 && counts.skipped == 0)
-                message = S.tr("downloadThemeFailed");
-            else if (counts.failed > 0)
-                message = S.tr("bilibiliThemesAddedWithErrors", counts.added, counts.skipped, counts.failed);
+            if (counts.added == 0 && counts.skipped == 0 && counts.failed > 0)
+                message = S.tr("downloadThemeFromUrlFailed", themeID);
             else
-                message = S.tr("bilibiliThemesAdded", counts.added, counts.skipped);
+                message = S.tr("bilibiliThemesAddedFromUrl", themeID);
             BilibiliThemeUtils.ShowToast(appContext, message);
         });
     }

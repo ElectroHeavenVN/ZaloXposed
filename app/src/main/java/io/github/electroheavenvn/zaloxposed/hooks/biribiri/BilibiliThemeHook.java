@@ -20,12 +20,12 @@ import android.widget.FrameLayout;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.enums.StringMatchType;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
-import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.List;
 
+import io.github.electroheavenvn.zaloxposed.MorpheConstants;
 import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
 import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
 import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeUtils;
@@ -87,16 +87,25 @@ public final class BilibiliThemeHook extends BaseJavaHook
         {
             Intent intent = (Intent)chain.getArg(0);
             if (intent == null || !"android.intent.action.VIEW".equals(intent.getAction()))
+            {
+                Logger.i("Invalid 1");
                 return chain.proceed();
+            }
             Uri data = intent.getData();
             if (data == null || !data.toString().startsWith("https://zalo.me/ElectroHeavenVN/ZaloXposed/install-theme?id="))
-                return chain.proceed();
-            Activity activity = ((Activity)chain.getThisObject());
-            Uri referer = activity.getReferrer();
-            if (referer == null || !"android-app".equals(referer.getScheme()) || referer.getHost() == null || !ALLOWED_PACKAGE_NAMES.contains(referer.getHost()))
             {
-                Logger.i("Invalid");
+                Logger.i("Invalid 2");
                 return chain.proceed();
+            }
+            Activity activity = ((Activity)chain.getThisObject());
+            if (MorpheConstants.isPatchedByMorphe())
+            {
+                Uri referer = activity.getReferrer();
+                if (referer == null || !"android-app".equals(referer.getScheme()) || referer.getHost() == null || !ALLOWED_PACKAGE_NAMES.contains(referer.getHost()))
+                {
+                    Logger.i("Invalid 3");
+                    return chain.proceed();
+                }
             }
             String themeId = data.getQueryParameter("id");
             if (BilibiliThemeUtils.IsValidThemeId(themeId))
@@ -108,7 +117,7 @@ public final class BilibiliThemeHook extends BaseJavaHook
             else
             {
                 Logger.e("Invalid theme id in deep link: " + data);
-                BilibiliThemeUtils.ShowToast(activity.getApplicationContext(), S.tr("downloadThemeFailed"));
+                BilibiliThemeUtils.ShowToast(activity.getApplicationContext(), S.tr("downloadThemeFailed", 1));
             }
             try
             {
