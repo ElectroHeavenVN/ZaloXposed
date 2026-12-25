@@ -324,17 +324,18 @@ public final class BilibiliThemeManager
         }
     }
 
-    public static void DownloadThemeFromUrl(Context context, String url)
+    public static void DownloadThemeFromUrl(Context context, String themeId)
     {
         Context resolvedContext = context != null ? context : CoreUtilityHelper.GetAppContext();
         Context appContext = resolvedContext != null && resolvedContext.getApplicationContext() != null ? resolvedContext.getApplicationContext() : resolvedContext;
-        if (TextUtils.isEmpty(url) || TextUtils.isEmpty(url.trim()))
+        if (TextUtils.isEmpty(themeId) || TextUtils.isEmpty(themeId.trim()))
         {
             if (appContext != null)
                 BilibiliThemeUtils.ShowToast(appContext, S.tr("downloadThemeFailed", 2));
             return;
         }
-        String trimmedUrl = url.trim();
+        //TODO: change to our hosted site
+        String url = "https://electroheavenvn.github.io/api/Zalo/ZaloXposed/BilibiliThemes/" + themeId.trim() + ".zip";
         executor.execute(() ->
         {
             File themesDir = BilibiliThemeUtils.GetThemesDir(true);
@@ -344,15 +345,14 @@ public final class BilibiliThemeManager
                     BilibiliThemeUtils.ShowToast(appContext, S.tr("downloadThemeFailed", 3));
                 return;
             }
-            ImportCounts counts = importThemeZipFromUrl(trimmedUrl, themesDir);
+            ImportCounts counts = importThemeZipFromUrl(url, themesDir);
             if (appContext == null)
                 return;
-            String themeID = url.replace("https://zalo.me/ElectroHeavenVN/ZaloXposed/install-theme?id=", "");
             String message;
             if (counts.added == 0 && counts.skipped == 0 && counts.failed > 0)
-                message = S.tr("downloadThemeFromUrlFailed", themeID);
+                message = S.tr("downloadThemeFromUrlFailed", themeId);
             else
-                message = S.tr("bilibiliThemesAddedFromUrl", themeID);
+                message = S.tr("bilibiliThemesAddedFromUrl", themeId);
             BilibiliThemeUtils.ShowToast(appContext, message);
         });
     }

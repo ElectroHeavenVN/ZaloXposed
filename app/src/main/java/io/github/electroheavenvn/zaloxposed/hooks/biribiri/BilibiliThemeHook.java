@@ -109,11 +109,7 @@ public final class BilibiliThemeHook extends BaseJavaHook
             }
             String themeId = data.getQueryParameter("id");
             if (BilibiliThemeUtils.IsValidThemeId(themeId))
-            {
-                //TODO: change to our hosted site
-                String themeUrl = "https://electroheavenvn.github.io/api/Zalo/ZaloXposed/BilibiliThemes/" + themeId + ".zip";
-                BilibiliThemeManager.DownloadThemeFromUrl(activity.getApplicationContext(), themeUrl);
-            }
+                BilibiliThemeManager.DownloadThemeFromUrl(activity.getApplicationContext(), themeId);
             else
             {
                 Logger.e("Invalid theme id in deep link: " + data);
