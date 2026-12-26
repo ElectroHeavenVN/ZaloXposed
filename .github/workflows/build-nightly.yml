@@ -7,13 +7,16 @@ on:
     tags-ignore:
       - '**'
     paths:
-      - 'app/**'
-      - 'gradle/**'
-      - 'build.gradle'
-      - 'gradle.properties'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - 'settings.gradle'
+      - 'ZaloXposed/app/**'
+      - 'ZaloXposed/gradle/**'
+      - 'ZaloXposed/build.gradle'
+      - 'ZaloXposed/gradle.properties'
+      - 'ZaloXposed/gradlew'
+      - 'ZaloXposed/gradlew.bat'
+      - 'ZaloXposed/settings.gradle'
+      - 'ZaloXposedCS/ZaloXposedCS/**'
+      - 'ZaloXposedCS/Properties/**'
+      - 'ZaloXposedCS/ZaloXposedCS.slnx'
       - '.github/workflows/build-nightly.yml'
   workflow_dispatch:
 
@@ -69,7 +72,7 @@ jobs:
               > "$RUNNER_TEMP/Nightly.zip"
           fi
 
-          unzip -q -o "$RUNNER_TEMP/Nightly.zip" -d ZaloXposedNative
+          unzip -q -o "$RUNNER_TEMP/Nightly.zip" -d ZaloXposed/ZaloXposedNative
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -96,7 +99,7 @@ jobs:
           KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
 
-          cat > local.properties <<EOF
+          cat > ZaloXposed/local.properties <<EOF
           signing.storeFile=$KEYSTORE_PATH
           signing.storePassword=$SIGNING_STORE_PASSWORD
           signing.keyAlias=$SIGNING_KEY_ALIAS
@@ -105,6 +108,7 @@ jobs:
 
       - name: Build signed release APK
         run: |
+          cd ZaloXposed
           chmod +x ./gradlew
           SHORT_SHA=$(git rev-parse --short HEAD)
           VERSION_CODE=$(git rev-list --count HEAD)
@@ -115,6 +119,7 @@ jobs:
       - name: Collect APK
         shell: bash
         run: |
+          cd ZaloXposed
           mkdir -p release
           mapfile -t apks < <(find app/build/outputs/apk/release -type f -name '*.apk' | sort)
           if [ "${#apks[@]}" -eq 0 ]; then
@@ -164,7 +169,7 @@ jobs:
           name: Nightly build
           prerelease: true
           generate_release_notes: false
-          files: release/*.apk
+          files: ZaloXposed/release/*.apk
 
       - name: Publish APK to Xposed Modules Repo
         if: ${{ github.repository == 'ElectroHeavenVN/ZaloXposed' }}
@@ -183,7 +188,7 @@ jobs:
           VERSION_NAME="nightly-${SHORT_SHA}"
           VERSION_CODE="$(git rev-list --count HEAD)"
 
-          APK="$(find release -maxdepth 1 -type f -name '*.apk' | sort | head -n1)"
+          APK="$(find ZaloXposed/release -maxdepth 1 -type f -name '*.apk' | sort | head -n1)"
           if [ -z "$APK" ]; then
             echo "Release APK not found" >&2
             exit 1
