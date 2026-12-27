@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import org.luckypray.dexkit.query.FindClass;
 import org.luckypray.dexkit.query.FindField;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.enums.StringMatchType;
@@ -176,6 +175,7 @@ public class TabMeViewHook extends BaseJavaHook
         });
     }
 
+    @SuppressWarnings("unchecked")
     @Override
     public void installHooksOnWorkerThread() throws Throwable
     {
@@ -262,6 +262,9 @@ public class TabMeViewHook extends BaseJavaHook
                 if (!ZALOXPOSED_SETTINGS_1ST_ENTRYPOINT_MARKER.equals(TabMeSettingItemHelper.GetTracking(tabMeItem)))
                     return chain.proceed();
                 Object tabMeViewInst = null;
+                // WILL NOT NULL!!!!
+                // Fuck java though
+                assert onClick != null;
                 for (Field field : onClick.getDeclaringClass().getFields())
                 {
                     Object obj = field.get(chain.getThisObject());
