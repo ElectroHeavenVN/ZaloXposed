@@ -48,7 +48,6 @@ public class ZaloXposedModule extends XposedModule
     @SuppressLint("StaticFieldLeak")
     private static View customSplash = null;
     private static boolean customSplashShown = false;
-    public static AssetManager assetManager;
 
     static
     {
@@ -130,10 +129,8 @@ public class ZaloXposedModule extends XposedModule
                 Activity activity = (Activity)chain.getThisObject();
                 try
                 {
-                    if (assetManager == null)
-                        return result;
                     var zaloRes = activity.getResources();
-                    Resources modRes = new Resources(assetManager, zaloRes.getDisplayMetrics(), zaloRes.getConfiguration());
+                    Resources modRes = new Resources(ZaloXposedGlobalContext.getAssetManager(), zaloRes.getDisplayMetrics(), zaloRes.getConfiguration());
                     String modulePkg = "io.github.electroheavenvn.zaloxposed";
                     String name = "custom_splash_xposed";
                     if (MorpheConstants.isPatchedByMorphe())
@@ -210,7 +207,7 @@ public class ZaloXposedModule extends XposedModule
         ClassLoader classLoader = param.getClassLoader();
         try
         {
-            ZaloXposedGlobalContext.Load(param);
+            ZaloXposedGlobalContext.Load(this, param);
             DexKitCache.Load();
         }
         catch (Exception e) { Logger.e(e); }
@@ -236,9 +233,6 @@ public class ZaloXposedModule extends XposedModule
         BilibiliThemeManager.Init();
         try
         {
-            assetManager = AssetManager.class.getDeclaredConstructor().newInstance();
-            Method addAssetPath = AssetManager.class.getMethod("addAssetPath", String.class);
-            addAssetPath.invoke(assetManager, getModuleApplicationInfo().sourceDir);
             hookDisplayCustomSplash(classLoader);
             BaseJavaHook.setModule(this);
             BaseNativeHook.setModule(this);
@@ -247,7 +241,7 @@ public class ZaloXposedModule extends XposedModule
                 try
                 {
                     long startHookTime = System.currentTimeMillis();
-                    hook.Init(bridge, param, assetManager);
+                    hook.Init(bridge, param);
                     hook.installHooks();
                     long time = System.currentTimeMillis() - startHookTime;
                     if (time > 10)
@@ -274,7 +268,7 @@ public class ZaloXposedModule extends XposedModule
             try
             {
                 long startHookTime = System.currentTimeMillis();
-                hook.Init(bridge, param, assetManager);
+                hook.Init(bridge, param);
                 hook.installHooksOnWorkerThread();
                 long time = System.currentTimeMillis() - startHookTime;
                 if (time > 10)

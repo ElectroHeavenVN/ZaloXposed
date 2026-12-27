@@ -278,7 +278,7 @@ public class CustomBackgroundHook extends BaseJavaHook
         String[] bgImgs;
         try
         {
-            bgImgs = assetManager.list("bg");
+            bgImgs = ZaloXposedGlobalContext.getAssetManager().list("bg");
         }
         catch (Exception e)
         {
@@ -288,7 +288,7 @@ public class CustomBackgroundHook extends BaseJavaHook
         if (bgImgs == null || bgImgs.length == 0)
             return null;
         String bgImg = bgImgs[random.nextInt(bgImgs.length)];
-        try (InputStream stream = assetManager.open("bg/" + bgImg))
+        try (InputStream stream = ZaloXposedGlobalContext.getAssetManager().open("bg/" + bgImg))
         {
             return BitmapFactory.decodeStream(stream);
         }

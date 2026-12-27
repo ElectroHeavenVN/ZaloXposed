@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.widget.ImageView;
 
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
 import io.github.electroheavenvn.zaloxposed.ZaloXposedModule;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.ResourceHelper;
@@ -351,7 +352,7 @@ public class ResourceHook extends BaseJavaHook
     private static synchronized Resources getModResources(Resources zaloRes)
     {
         if (sModResources == null)
-            sModResources = new Resources(ZaloXposedModule.assetManager, zaloRes.getDisplayMetrics(), zaloRes.getConfiguration());
+            sModResources = new Resources(ZaloXposedGlobalContext.getAssetManager(), zaloRes.getDisplayMetrics(), zaloRes.getConfiguration());
         return sModResources;
     }
 
