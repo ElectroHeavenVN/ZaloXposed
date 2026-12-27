@@ -3,19 +3,17 @@ package io.github.electroheavenvn.zaloxposed.hooks.morphe;
 import android.content.UriMatcher;
 import android.net.Uri;
 
-import io.github.electroheavenvn.zaloxposed.Common;
-import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
-import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
-import io.github.electroheavenvn.zaloxposed.utilities.Logger;
-
 import java.lang.reflect.Field;
+
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
+import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
 
 public class FixProviderHook extends BaseJavaHook
 {
     @Override
     public void installHooks() throws Throwable
     {
-        if (Common.getPackageName().equals("com.zing.zalo"))
+        if (ZaloXposedGlobalContext.getZaloPackageName().equals("com.zing.zalo"))
             return;
         Class<?> internalProvider = Class.forName("com.zing.zalo.provider.InternalProvider", false, classLoader);
         doHookClInit(internalProvider, 2, chain ->
@@ -33,14 +31,14 @@ public class FixProviderHook extends BaseJavaHook
             if (uriField != null)
             {
                 uriField.setAccessible(true);
-                uriField.set(null, Uri.parse("content://" + Common.getPackageName() + ".provider.InternalProvider"));
+                uriField.set(null, Uri.parse("content://" + ZaloXposedGlobalContext.getZaloPackageName() + ".provider.InternalProvider"));
             }
             if (uriMatcherField != null)
             {
                 uriMatcherField.setAccessible(true);
                 UriMatcher uriMatcher = new UriMatcher(-1);
-                uriMatcher.addURI(Common.getPackageName() + ".provider.InternalProvider", "main-pid", 1);
-                uriMatcher.addURI(Common.getPackageName() + ".provider.InternalProvider", "current-uid", 2);
+                uriMatcher.addURI(ZaloXposedGlobalContext.getZaloPackageName() + ".provider.InternalProvider", "main-pid", 1);
+                uriMatcher.addURI(ZaloXposedGlobalContext.getZaloPackageName() + ".provider.InternalProvider", "current-uid", 2);
                 uriMatcherField.set(null, uriMatcher);
             }
             return result;
@@ -68,19 +66,19 @@ public class FixProviderHook extends BaseJavaHook
             if (uriField1 != null)
             {
                 uriField1.setAccessible(true);
-                uriField1.set(null, Uri.parse("content://" + Common.getPackageName() + ".db.preferencesprovider"));
+                uriField1.set(null, Uri.parse("content://" + ZaloXposedGlobalContext.getZaloPackageName() + ".db.preferencesprovider"));
             }
             if (uriField2 != null)
             {
                 uriField2.setAccessible(true);
-                uriField2.set(null, Uri.parse("content://" + Common.getPackageName() + ".db.preferencesprovider/key"));
+                uriField2.set(null, Uri.parse("content://" + ZaloXposedGlobalContext.getZaloPackageName() + ".db.preferencesprovider/key"));
             }
             if (uriMatcherField != null)
             {
                 uriMatcherField.setAccessible(true);
                 UriMatcher uriMatcher = new UriMatcher(-1);
-                uriMatcher.addURI(Common.getPackageName() + ".db.preferencesprovider", null, 0);
-                uriMatcher.addURI(Common.getPackageName() + ".db.preferencesprovider", "key/*", 1);
+                uriMatcher.addURI(ZaloXposedGlobalContext.getZaloPackageName() + ".db.preferencesprovider", null, 0);
+                uriMatcher.addURI(ZaloXposedGlobalContext.getZaloPackageName() + ".db.preferencesprovider", "key/*", 1);
                 uriMatcherField.set(null, uriMatcher);
             }
             return result;

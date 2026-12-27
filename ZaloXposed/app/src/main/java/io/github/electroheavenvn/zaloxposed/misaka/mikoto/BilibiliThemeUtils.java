@@ -27,8 +27,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
-import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 
 public final class BilibiliThemeUtils
 {
@@ -45,7 +45,7 @@ public final class BilibiliThemeUtils
     @SuppressWarnings("ResultOfMethodCallIgnored")
     public static File GetThemesDir(boolean createIfMissing)
     {
-        String base = Utils.GetZaloXposedDir();
+        String base = ZaloXposedGlobalContext.getZaloXposedDir();
         if (TextUtils.isEmpty(base))
             return null;
         File dir = new File(base, THEMES_DIR_NAME);

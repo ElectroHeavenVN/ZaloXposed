@@ -210,7 +210,8 @@ public class ZaloXposedModule extends XposedModule
         ClassLoader classLoader = param.getClassLoader();
         try
         {
-            DexKitCache.Load(classLoader, param.getApplicationInfo().dataDir);
+            ZaloXposedGlobalContext.Load(param);
+            DexKitCache.Load();
         }
         catch (Exception e) { Logger.e(e); }
         try
@@ -219,7 +220,7 @@ public class ZaloXposedModule extends XposedModule
             if (bridge == null)
                 bridge = DexKitBridge.create(param.getApplicationInfo().sourceDir);
             MorphePatchesDetector.Detect(classLoader);
-            Utils.Init(param.getApplicationInfo(), classLoader, bridge);
+            Utils.Init(classLoader, bridge);
             ResourceHelper.Init(bridge, classLoader);
             SettingsMenu.Init(bridge, classLoader);
             long time = System.currentTimeMillis() - startInitTime;
@@ -231,7 +232,6 @@ public class ZaloXposedModule extends XposedModule
             Logger.e(e);
             return;
         }
-        Common.setPackageName(param.getPackageName());
         Config.Load();
         BilibiliThemeManager.Init();
         try

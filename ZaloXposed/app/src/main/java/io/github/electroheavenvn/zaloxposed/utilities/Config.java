@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import io.github.electroheavenvn.zaloxposed.MorpheConstants;
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
 
 public final class Config
 {
@@ -33,7 +34,7 @@ public final class Config
         synchronized (LOCK)
         {
             if (file == null)
-                file = new File(Utils.GetZaloXposedDir(), "config.json");
+                file = new File(ZaloXposedGlobalContext.getZaloXposedDir(), "config.json");
             return file;
         }
     }

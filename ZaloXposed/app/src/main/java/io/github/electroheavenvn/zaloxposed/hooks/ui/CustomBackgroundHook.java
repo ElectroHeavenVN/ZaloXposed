@@ -16,15 +16,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.Toast;
 
-import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
-import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
-import io.github.electroheavenvn.zaloxposed.utilities.ChecksumFileHelper;
-import io.github.electroheavenvn.zaloxposed.utilities.Config;
-import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
-import io.github.electroheavenvn.zaloxposed.utilities.Logger;
-import io.github.electroheavenvn.zaloxposed.utilities.S;
-import io.github.electroheavenvn.zaloxposed.utilities.Utils;
-
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.enums.StringMatchType;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
@@ -37,6 +28,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
+import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
+import io.github.electroheavenvn.zaloxposed.misaka.mikoto.BilibiliThemeManager;
+import io.github.electroheavenvn.zaloxposed.utilities.ChecksumFileHelper;
+import io.github.electroheavenvn.zaloxposed.utilities.Config;
+import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
+import io.github.electroheavenvn.zaloxposed.utilities.Logger;
+import io.github.electroheavenvn.zaloxposed.utilities.S;
 
 public class CustomBackgroundHook extends BaseJavaHook
 {
@@ -182,7 +182,7 @@ public class CustomBackgroundHook extends BaseJavaHook
     @SuppressWarnings("ResultOfMethodCallIgnored")
     private static File getCustomBgDir()
     {
-        String base = Utils.GetZaloXposedDir();
+        String base = ZaloXposedGlobalContext.getZaloXposedDir();
         if (base.isEmpty())
             return null;
         File dir = new File(base, "bg");

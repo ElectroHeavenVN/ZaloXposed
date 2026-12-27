@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import io.github.electroheavenvn.zaloxposed.Common;
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
 import io.github.electroheavenvn.zaloxposed.utilities.Config;
 import io.github.electroheavenvn.zaloxposed.utilities.CoreUtilityHelper;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
@@ -69,7 +69,7 @@ public final class BilibiliThemeManager
                 SetSelectedTheme(Config.getSelectedBilibiliThemeID());
             else
                 DisableCustomTheme();
-            nativeInit(Common.getPackageName());
+            nativeInit(ZaloXposedGlobalContext.getZaloPackageName());
         }
         catch (Exception e) { Logger.e(e); }
     }

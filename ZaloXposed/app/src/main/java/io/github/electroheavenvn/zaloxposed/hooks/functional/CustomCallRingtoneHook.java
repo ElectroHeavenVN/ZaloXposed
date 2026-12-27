@@ -24,14 +24,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-import io.github.electroheavenvn.zaloxposed.hooks.BaseHook;
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
 import io.github.electroheavenvn.zaloxposed.hooks.BaseJavaHook;
 import io.github.electroheavenvn.zaloxposed.utilities.ChecksumFileHelper;
 import io.github.electroheavenvn.zaloxposed.utilities.Config;
 import io.github.electroheavenvn.zaloxposed.utilities.DexKitCache;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.S;
-import io.github.electroheavenvn.zaloxposed.utilities.Utils;
 
 public class CustomCallRingtoneHook extends BaseJavaHook
 {
@@ -84,7 +83,7 @@ public class CustomCallRingtoneHook extends BaseJavaHook
     @SuppressWarnings("ResultOfMethodCallIgnored")
     private static File getCustomRingtoneDir()
     {
-        String base = Utils.GetZaloXposedDir();
+        String base = ZaloXposedGlobalContext.getZaloXposedDir();
         if (base.isEmpty())
             return null;
         File dir = new File(base, "ringtone");

@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-import io.github.electroheavenvn.zaloxposed.BuildConfig;
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
 
 public final class DexKitCache
 {
@@ -33,14 +33,11 @@ public final class DexKitCache
 
     private static JSONObject cache = new JSONObject();
     private static boolean needsUpdate = false;
-    private static int currentZaloVersionCode;
-    private static final int currentZaloXposedVersionCode = BuildConfig.MODULE_VERSION_CODE;
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
-    public static void Load(ClassLoader classLoader, String appdataDir) throws Exception
+    public static void Load() throws Exception
     {
-        currentZaloVersionCode = Class.forName("com.zing.zalo.BuildConfig", false, classLoader).getDeclaredField("VERSION_CODE").getInt(null);
-        File file = new File(Utils.GetZaloXposedDir(appdataDir), "dexkit_cache.json");
+        File file = new File(ZaloXposedGlobalContext.getZaloXposedDir(), "dexkit_cache.json");
         if (!file.exists())
         {
             File parent = file.getParentFile();
@@ -57,8 +54,8 @@ public final class DexKitCache
             content.append(line).append("\n");
         reader.close();
         cache = new JSONObject(content.toString());
-        boolean isZaloUpdated = cache.optInt("version_code", -1) != currentZaloVersionCode;
-        boolean isModuleUpdated = cache.optInt("module_version_code", -1) != currentZaloXposedVersionCode;
+        boolean isZaloUpdated = cache.optInt("version_code", -1) != ZaloXposedGlobalContext.getCurrentZaloVersionCode();
+        boolean isModuleUpdated = cache.optInt("module_version_code", -1) != ZaloXposedGlobalContext.getCurrentZaloXposedVersionCode();
         if (isZaloUpdated || isModuleUpdated || DEBUG_DEXKITCACHE_NO_CACHE)
         {
             cache = new JSONObject();
@@ -93,9 +90,9 @@ public final class DexKitCache
         }
         if (!needsUpdate)
             return;
-        cache.put("version_code", currentZaloVersionCode);
-        cache.put("module_version_code", currentZaloXposedVersionCode);
-        File file = new File(Utils.GetZaloXposedDir(), "dexkit_cache.json");
+        cache.put("version_code", ZaloXposedGlobalContext.getCurrentZaloVersionCode());
+        cache.put("module_version_code", ZaloXposedGlobalContext.getCurrentZaloXposedVersionCode());
+        File file = new File(ZaloXposedGlobalContext.getZaloXposedDir(), "dexkit_cache.json");
         FileWriter fw = new FileWriter(file);
         fw.write(cache.toString());
         fw.close();
@@ -114,10 +111,10 @@ public final class DexKitCache
         {
             cache = new JSONObject();
             needsUpdate = false;
-            File file = new File(Utils.GetZaloXposedDir(), "dexkit_cache.json");
+            File file = new File(ZaloXposedGlobalContext.getZaloXposedDir(), "dexkit_cache.json");
             if (file.exists())
                 return file.delete();
-            // file = new File(Utils.GetZaloXposedDir(), "dexkitnative_cache");
+            // file = new File(ZaloXposedGlobalContext.getZaloXposedDir(), "dexkitnative_cache");
             // if (file.exists())
             //     return file.delete();
         }

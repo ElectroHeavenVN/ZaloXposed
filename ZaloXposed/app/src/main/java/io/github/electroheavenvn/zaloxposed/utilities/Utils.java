@@ -41,16 +41,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
+
 public final class Utils
 {
     private Utils() { }
 
     private static final Map<Class<?>, String> PRIMITIVE_MAP = new HashMap<>();
     private static ClassLoader sClassLoader;
-    private static String externalFilesDir = "";
-    private static String packageName = "";
-    private static String appDataDir = "";
-    private static String apkDir = "";
     private static Class<?> cfgClass;
     private static Method getCurrentUserInfoMethod;
     private static MultiDexContainer<? extends DexBackedDexFile> dexContainer;
@@ -58,7 +56,6 @@ public final class Utils
     private static final Map<String, ClassDef> classDefCache = new ConcurrentHashMap<>();
     private static Method getIsVietnameseMethod;
     private static Method getCurrentThemeMethod;
-    private static int appVersionCode = 0;
 
     static
     {
@@ -75,18 +72,10 @@ public final class Utils
 
     public static Class<?> GetConfigClass() { return cfgClass; }
     public static ClassLoader GetClassLoader() { return sClassLoader; }
-    public static String GetAppDataDir() { return appDataDir; }
-    public static int GetAppVersionCode() { return appVersionCode; }
 
-    public static void Init(ApplicationInfo appInfo, ClassLoader classLoader, DexKitBridge bridge) throws Exception
+    public static void Init(ClassLoader classLoader, DexKitBridge bridge) throws Exception
     {
         sClassLoader = classLoader;
-        packageName = appInfo.packageName;
-        appDataDir = appInfo.dataDir;
-        apkDir = appInfo.sourceDir;
-        Class<?> buildConfig = Class.forName("com.zing.zalo.BuildConfig", false, classLoader);
-        Field versionCodeField = buildConfig.getDeclaredField("VERSION_CODE");
-        appVersionCode = versionCodeField.getInt(null);
         getIsVietnameseMethod = DexKitCache.GetMethod("Utils_Config_GetIsVietnamese", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .modifiers(Modifier.PUBLIC | Modifier.STATIC)
@@ -422,52 +411,6 @@ public final class Utils
         return descriptor.replace('/', '.');
     }
 
-    public static String GetExternalFilesDir()
-    {
-        if (!TextUtils.isEmpty(externalFilesDir))
-            return externalFilesDir;
-        try
-        {
-            if (TextUtils.isEmpty(packageName))
-                return "";
-            String path = "/storage/emulated/0/Android/data/" + packageName + "/files";
-            File dir = new File(path);
-            if (dir.exists() || dir.mkdirs())
-                externalFilesDir = dir.getAbsolutePath();
-        }
-        catch (Exception e) { Logger.e(e); }
-        return externalFilesDir;
-    }
-
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    public static String GetZaloXposedDir()
-    {
-        File targetDir = null;
-        if (!TextUtils.isEmpty(appDataDir))
-            targetDir = new File(appDataDir, "files/ZaloXposed");
-        else
-        {
-            String externalFilesDir = GetExternalFilesDir();
-            if (!TextUtils.isEmpty(externalFilesDir))
-                targetDir = new File(externalFilesDir, "ZaloXposed");
-        }
-        if (targetDir == null)
-            return "";
-        if (!targetDir.exists())
-            targetDir.mkdirs();
-        return targetDir.getAbsolutePath();
-    }
-
-
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    public static String GetZaloXposedDir(String appdataDir)
-    {
-        File targetDir = new File(appdataDir, "files/ZaloXposed");
-        if (!targetDir.exists())
-            targetDir.mkdirs();
-        return targetDir.getAbsolutePath();
-    }
-
     public static void HideView(View view) 
     {
         if (view == null) 
@@ -604,7 +547,7 @@ public final class Utils
     {
         if (dexContainer != null)
             return;
-        File apkFile = new File(apkDir);
+        File apkFile = new File(ZaloXposedGlobalContext.getZaloBaseApkDir());
         try
         {
             dexContainer = DexFileFactory.loadDexContainer(apkFile, Opcodes.getDefault());
