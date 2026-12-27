@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using EHVN.ZaloXposedCS.JavaNativeBridge;
 
 namespace EHVN.ZaloXposedCS.JavaWrapper.org.luckypray.dexkit;
 
-//TODO: map to java class DexKitBridge
-public class DexKitBridge
+public unsafe class DexKitBridge : JavaClassWrapper
 {
+    public DexKitBridge(JNIEnv* env, jobject javaObject) : base(env, javaObject, "org.luckypray.dexkit.DexKitBridge") { }
 }

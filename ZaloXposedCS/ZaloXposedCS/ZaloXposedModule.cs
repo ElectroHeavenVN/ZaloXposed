@@ -1,32 +1,26 @@
 ﻿using EHVN.ZaloXposedCS.Hooks;
 using EHVN.ZaloXposedCS.JavaNativeBridge;
 using EHVN.ZaloXposedCS.Logger;
-using System;
+using EHVN.ZaloXposedCS.Utilities;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 
 namespace EHVN.ZaloXposedCS;
 
-internal static class ZaloXposedModule
+internal static unsafe class ZaloXposedModule
 {
+    internal static JavaVM* VM;
+
     static List<BaseHook> hooks = 
     [
         //TODO: add hooks here
     ];
 
-    [UnmanagedCallersOnly(EntryPoint = "Java_io_github_electroheavenvn_zaloxposed_ZaloXposedModule_csOnPackageReady")]
-    static unsafe void OnPackageReady(JNIEnv* env, jclass clazz)
+    internal static void OnPackageReady(JNIEnv* env)
     {
         Log.I("OnPackageReady");
-        try
-        {
-            ZaloXposedGlobalContext.Load(env);
-            Log.I($"ZaloXposedGlobalContext.Load: {ZaloXposedGlobalContext.GetZaloPackageName()}");
-        }
-        catch (Exception ex)
-        {
-            Log.E($"OnPackageReady failed: {ex}");
-        }
+        ZaloXposedGlobalContext.Load(env);
+        DexKitCache.Load();
+        MorphePatchesDetector.RunDetect(env, ZaloXposedGlobalContext.GetClassLoader());
         Log.I("OnPackageReady done");
     }
 }

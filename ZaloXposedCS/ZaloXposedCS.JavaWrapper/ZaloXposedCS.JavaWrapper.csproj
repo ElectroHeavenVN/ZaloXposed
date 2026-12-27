@@ -6,6 +6,8 @@
     <RootNamespace>EHVN.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPublishable>false</IsPublishable>
+
+    <NoWarn>$(NoWarn);IDE1006</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,6 +17,10 @@
 
   <ItemGroup>
     <TrimmerRootAssembly Include="$(TargetName)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="org.luckypray.dexkit\query\matchers\" />
   </ItemGroup>
 
 </Project>

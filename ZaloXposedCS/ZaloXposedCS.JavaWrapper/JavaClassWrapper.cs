@@ -25,7 +25,7 @@ public abstract unsafe class JavaClassWrapper : IDisposable
             do
             {
                 jmethodID getName = env->GetMethodID(clazzz, "getName", "()Ljava/lang/String;");
-                className = helper.GetString(env->CallObjectMethod(clazzz, getName)) ?? "";
+                className = helper.ToString(env->CallObjectMethod(clazzz, getName)) ?? "";
                 if (className == expectedClassName)
                 {
                     isClassMatch = true;
@@ -67,7 +67,7 @@ public abstract unsafe class JavaClassWrapper : IDisposable
         using JniHelper helper = new JniHelper(env);
         jmethodID toString = env->GetMethodID(clazz, "toString", "()Ljava/lang/String;");
         jobject result = env->CallObjectMethod(javaObject, toString);
-        return helper.GetString(result) ?? "";
+        return helper.ToString(result) ?? "";
     }
 
     public void Dispose()
@@ -82,4 +82,7 @@ public abstract unsafe class JavaClassWrapper : IDisposable
     }
 
     protected void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(javaObject == default, this);
+
+    public static implicit operator jobject(JavaClassWrapper wrapper) => wrapper.javaObject;
+    public static implicit operator jvalue(JavaClassWrapper wrapper) => wrapper.javaObject;
 }

@@ -6,6 +6,7 @@
     <RootNamespace>EHVN.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPublishable>false</IsPublishable>
+    <NoWarn>$(NoWarn);IDE1006;CS8981</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

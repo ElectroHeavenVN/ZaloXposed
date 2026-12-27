@@ -7,13 +7,13 @@
     <OutputType>Library</OutputType>
     <StackTraceSupport>true</StackTraceSupport>
     <StackTraceLineNumberSupport>true</StackTraceLineNumberSupport>
+    <DisableUnsupportedError>true</DisableUnsupportedError>
   </PropertyGroup>
 
   <PropertyGroup Condition="$(Configuration)!='Debug'">
     <IsTrimmable>true</IsTrimmable>
     <TrimMode>partial</TrimMode>
     <StripSymbols>true</StripSymbols>
-    <DisableUnsupportedError>true</DisableUnsupportedError>
     <DebugSymbols>false</DebugSymbols>
     <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
     <InvariantGlobalization>true</InvariantGlobalization>

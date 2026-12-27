@@ -25,53 +25,7 @@ public unsafe ref struct JniHelper
         return kept;
     }
 
-    public string? GetString(jobject obj)
-    {
-        ThrowIfClosed();
-        if (obj == default)
-            return null;
-        jclass stringClass = env->FindClass("java/lang/String");
-        ThrowIfException();
-        jstring str;
-        if (env->IsInstanceOf(obj, stringClass))
-            str = (jstring)obj;
-        else
-        {
-            jclass cls = env->GetObjectClass(obj);
-            ThrowIfException();
-            jmethodID toString = env->GetMethodID(cls, "toString", "()Ljava/lang/String;");
-            ThrowIfException();
-            str = (jstring)env->CallObjectMethod(obj, toString);
-            ThrowIfException();
-        }
-        return ReadString(str);
-    }
-
-    public void ThrowIfException()
-    {
-        ThrowIfClosed();
-        if (!env->ExceptionCheck())
-            return;
-        jthrowable error = env->ExceptionOccurred();
-        env->ExceptionClear();
-        string? message = null;
-        if (!error.IsNull)
-        {
-            jclass cls = env->GetObjectClass(error);
-            if (!cls.IsNull)
-            {
-                jmethodID toString = env->GetMethodID(cls, "toString", "()Ljava/lang/String;");
-                if (!toString.IsNull)
-                {
-                    jobject text = env->CallObjectMethod(error, toString);
-                    if (!env->ExceptionCheck())
-                        message = ReadString((jstring)text);
-                }
-            }
-        }
-        env->ExceptionClear();
-        throw new JavaException(message ?? "Java exception");
-    }
+    public readonly string? ToString(jobject obj) => ToString(env, obj);
 
     public void Dispose()
     {
@@ -87,8 +41,58 @@ public unsafe ref struct JniHelper
             throw new InvalidOperationException("Frame closed");
     }
 
-    readonly string? ReadString(jstring str)
+
+    public static string? ToString(JNIEnv* env, jobject obj)
     {
+        ArgumentNullException.ThrowIfNull(env);
+        if (obj == default)
+            return null;
+        jclass stringClass = env->FindClass("java/lang/String");
+        ThrowIfException(env);
+        jstring str;
+        if (env->IsInstanceOf(obj, stringClass))
+            str = (jstring)obj;
+        else
+        {
+            jclass cls = env->GetObjectClass(obj);
+            ThrowIfException(env);
+            jmethodID toString = env->GetMethodID(cls, "toString", "()Ljava/lang/String;");
+            ThrowIfException(env);
+            str = (jstring)env->CallObjectMethod(obj, toString);
+            ThrowIfException(env);
+        }
+        return ReadString(env, str);
+    }
+
+    public static void ThrowIfException(JNIEnv* env)
+    {
+        ArgumentNullException.ThrowIfNull(env);
+        if (!env->ExceptionCheck())
+            return;
+        jthrowable error = env->ExceptionOccurred();
+        env->ExceptionClear();
+        string? message = null;
+        if (!error.IsNull)
+        {
+            jclass cls = env->GetObjectClass(error);
+            if (!cls.IsNull)
+            {
+                jmethodID toString = env->GetMethodID(cls, "toString", "()Ljava/lang/String;");
+                if (!toString.IsNull)
+                {
+                    jobject text = env->CallObjectMethod(error, toString);
+                    if (!env->ExceptionCheck())
+                        message = ReadString(env, (jstring)text);
+                }
+            }
+        }
+        env->ExceptionClear();
+        throw new JavaException(message ?? "Java exception");
+    }
+
+    static string? ReadString(JNIEnv* env, jstring str)
+    {
+        ArgumentNullException.ThrowIfNull(env);
         if (str == default)
             return null;
         int length = env->GetStringLength(str);
