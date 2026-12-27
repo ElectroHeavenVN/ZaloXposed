@@ -13,28 +13,23 @@ public final class ZaloXposedGlobalContext
 
     private static String zaloPackageName = "";
     public static String getZaloPackageName() { return zaloPackageName; }
-
     private static int currentZaloVersionCode;
     public static int getCurrentZaloVersionCode() { return currentZaloVersionCode; }
-
-    private static String zaloDataDir;
-    public static String getZaloDataDir() { return zaloDataDir; }
-
     private static String zaloAppDataDir;
     public static String getZaloAppDataDir() { return zaloAppDataDir; }
-
     private static String zaloBaseApkDir;
     public static String getZaloBaseApkDir() { return zaloBaseApkDir; }
-
     private static String zaloExternalFilesDir;
     public static String getZaloExternalFilesDir() { return zaloExternalFilesDir; }
+    private static ClassLoader classLoader;
+    public static ClassLoader getClassLoader() { return classLoader; }
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
     public static void Load(XposedModuleInterface.PackageReadyParam param) throws Exception
     {
-        ApplicationInfo appInfo = param.getApplicationInfo();
-        zaloDataDir = appInfo.dataDir;
+        classLoader = param.getClassLoader();
         zaloPackageName = param.getPackageName();
+        ApplicationInfo appInfo = param.getApplicationInfo();
         zaloAppDataDir = appInfo.dataDir;
         zaloBaseApkDir = appInfo.sourceDir;
         String path = "/storage/emulated/" + android.os.Process.myUserHandle().hashCode() + "/Android/data/" + zaloPackageName + "/files";
