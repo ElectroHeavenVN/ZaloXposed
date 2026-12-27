@@ -1,0 +1,105 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <UsingTask TaskName="SetProcessEnvironmentVariable" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Name ParameterType="System.String" Required="true" />
+      <Value ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        System.Environment.SetEnvironmentVariable(Name, Value);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <PropertyGroup>
+    <IsAndroid>$(RuntimeIdentifier.ToLower().StartsWith('android'))</IsAndroid>
+    <IsBionic>$(RuntimeIdentifier.ToLower().StartsWith('linux-bionic'))</IsBionic>
+    <IsNativeAotAndroid Condition="'$(IsAndroid)' == 'true' or '$(IsBionic)' == 'true'">true</IsNativeAotAndroid>
+    <IsWindowsHost>$([MSBuild]::IsOSPlatform('Windows'))</IsWindowsHost>
+    <IsLinuxHost>$([MSBuild]::IsOSPlatform('Linux'))</IsLinuxHost>
+    <RemoveSections Condition="'$(IsAndroid)' == 'true' and '$(IsWindowsHost)' == 'true'">true</RemoveSections>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsNativeAotAndroid)' == 'true'">
+    <DisableUnsupportedError>true</DisableUnsupportedError>
+    <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and '$(IsWindowsHost)' == 'true'">$(USERPROFILE)\AppData\Local\Android\Sdk</AndroidSdkDirectory>
+    <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and '$(IsLinuxHost)' == 'true'">$(HOME)/Android/Sdk</AndroidSdkDirectory>
+    <_NdkDirs Condition="'$(ANDROID_NDK_ROOT)' == '' and '$(IsWindowsHost)' == 'true'">$([System.IO.Directory]::GetDirectories('$(AndroidSdkDirectory)\ndk'))</_NdkDirs>
+    <_NdkDirs Condition="'$(ANDROID_NDK_ROOT)' == '' and '$(IsLinuxHost)' == 'true'">$([System.IO.Directory]::GetDirectories('$(AndroidSdkDirectory)/ndk'))</_NdkDirs>
+    <ANDROID_NDK_ROOT Condition="'$(ANDROID_NDK_ROOT)' == ''">$([System.String]::Copy('$(_NdkDirs)').Split(';')[0])</ANDROID_NDK_ROOT>
+    <NdkPropertiesFile Condition="'$(IsWindowsHost)' == 'true'">$(ANDROID_NDK_ROOT)\source.properties</NdkPropertiesFile>
+    <NdkPropertiesFile Condition="'$(IsLinuxHost)' == 'true'">$(ANDROID_NDK_ROOT)/source.properties</NdkPropertiesFile>
+    <NdkHost Condition="'$(IsWindowsHost)' == 'true'">windows-x86_64</NdkHost>
+    <NdkHost Condition="'$(IsLinuxHost)' == 'true'">linux-x86_64</NdkHost>
+    <SysRoot>$(ANDROID_NDK_ROOT)/toolchains/llvm/prebuilt/$(NdkHost)/sysroot</SysRoot>
+    <BaseRevision>$([System.IO.File]::ReadAllText('$(NdkPropertiesFile)'))</BaseRevision>
+    <NdkVersion>$([System.Text.RegularExpressions.Regex]::Match('$(BaseRevision)', 'Pkg.BaseRevision\s*=\s*(\S+)').Groups[1].Value.Split('.')[0])</NdkVersion>
+    <NdkVersion Condition="'$(NdkVersion)' == ''">0</NdkVersion>
+    <CppCompilerAndLinker Condition="'$(IsWindowsHost)' != 'true'">$(ANDROID_NDK_ROOT)/toolchains/llvm/prebuilt/$(NdkHost)/bin/clang</CppCompilerAndLinker>
+    <ObjCopyName Condition="'$(IsWindowsHost)' != 'true'">$(ANDROID_NDK_ROOT)/toolchains/llvm/prebuilt/$(NdkHost)/bin/llvm-objcopy</ObjCopyName>
+    <CppCompilerAndLinker Condition="'$(IsWindowsHost)' == 'true'">android_clang.cmd</CppCompilerAndLinker>
+    <ObjCopyName Condition="'$(IsWindowsHost)' == 'true'">android_llvm-objcopy.cmd</ObjCopyName>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsAndroid)' == 'true'">
+    <LinkerArg Include="-Wl,--undefined-version" />
+    <LinkerArg Include="-z noexecstack" />
+    <LinkerArg Condition="$(RuntimeIdentifier.ToLower().EndsWith('-x64'))" Include="--target=x86_64-linux-android21" />
+    <LinkerArg Condition="$(RuntimeIdentifier.ToLower().EndsWith('-arm64'))" Include="--target=aarch64-linux-android21" />
+  </ItemGroup>
+
+  <Target Name="ConfigureBionicNativeAot" BeforeTargets="SetupOSSpecificProps" Condition="$(RuntimeIdentifier.ToLower().StartsWith('linux-bionic'))">
+    <PropertyGroup>
+      <IsBionic>true</IsBionic>
+      <IsNativeAotAndroid>true</IsNativeAotAndroid>
+      <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and '$(IsWindowsHost)' == 'true'">$(USERPROFILE)\AppData\Local\Android\Sdk</AndroidSdkDirectory>
+      <AndroidSdkDirectory Condition="'$(AndroidSdkDirectory)' == '' and '$(IsLinuxHost)' == 'true'">$(HOME)/Android/Sdk</AndroidSdkDirectory>
+      <_NdkDirs Condition="'$(ANDROID_NDK_ROOT)' == '' and '$(IsWindowsHost)' == 'true'">$([System.IO.Directory]::GetDirectories('$(AndroidSdkDirectory)\ndk'))</_NdkDirs>
+      <_NdkDirs Condition="'$(ANDROID_NDK_ROOT)' == '' and '$(IsLinuxHost)' == 'true'">$([System.IO.Directory]::GetDirectories('$(AndroidSdkDirectory)/ndk'))</_NdkDirs>
+      <ANDROID_NDK_ROOT Condition="'$(ANDROID_NDK_ROOT)' == ''">$([System.String]::Copy('$(_NdkDirs)').Split(';')[0])</ANDROID_NDK_ROOT>
+    </PropertyGroup>
+    <Error Condition="'$(ANDROID_NDK_ROOT)' == '' or !Exists('$(ANDROID_NDK_ROOT)\source.properties')" Text="Android NDK was not found. Install it in the Android SDK or set ANDROID_NDK_ROOT." />
+    <PropertyGroup>
+      <NdkPropertiesFile Condition="'$(IsWindowsHost)' == 'true'">$(ANDROID_NDK_ROOT)\source.properties</NdkPropertiesFile>
+      <NdkPropertiesFile Condition="'$(IsLinuxHost)' == 'true'">$(ANDROID_NDK_ROOT)/source.properties</NdkPropertiesFile>
+      <NdkHost Condition="'$(IsWindowsHost)' == 'true'">windows-x86_64</NdkHost>
+      <NdkHost Condition="'$(IsLinuxHost)' == 'true'">linux-x86_64</NdkHost>
+      <NdkHostBin Condition="'$(IsWindowsHost)' == 'true'">$(ANDROID_NDK_ROOT)\toolchains\llvm\prebuilt\$(NdkHost)\bin</NdkHostBin>
+      <NdkHostBin Condition="'$(IsLinuxHost)' == 'true'">$(ANDROID_NDK_ROOT)/toolchains/llvm/prebuilt/$(NdkHost)/bin</NdkHostBin>
+      <SysRoot>$(ANDROID_NDK_ROOT)/toolchains/llvm/prebuilt/$(NdkHost)/sysroot</SysRoot>
+      <BaseRevision>$([System.IO.File]::ReadAllText('$(NdkPropertiesFile)'))</BaseRevision>
+      <NdkVersion>$([System.Text.RegularExpressions.Regex]::Match('$(BaseRevision)', 'Pkg.BaseRevision\s*=\s*(\S+)').Groups[1].Value.Split('.')[0])</NdkVersion>
+      <CppCompilerAndLinker>clang</CppCompilerAndLinker>
+      <CppLinker>clang</CppLinker>
+      <ObjCopyName>llvm-objcopy</ObjCopyName>
+      <DisableUnsupportedError>true</DisableUnsupportedError>
+    </PropertyGroup>
+    <SetProcessEnvironmentVariable Name="PATH" Value="$(NdkHostBin);$(PATH)" Condition="'$(IsWindowsHost)' == 'true'" />
+    <SetProcessEnvironmentVariable Name="PATH" Value="$(NdkHostBin):$(PATH)" Condition="'$(IsLinuxHost)' == 'true'" />
+    <ItemGroup>
+      <LinkerArg Include="-Wl,--undefined-version" />
+    </ItemGroup>
+  </Target>
+
+  <Target Condition="'$(IsAndroid)' == 'true'" Name="RemoveSections" AfterTargets="IlcCompile" BeforeTargets="LinkNative">
+    <PropertyGroup Condition="'$(RemoveSections)' != 'true'">
+      <RemoveSections Condition="$([System.Int32]::Parse($(NdkVersion.Split('.')[0]))) >= 26">true</RemoveSections>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'$(RemoveSections)' == 'true'" File="$(ExportsFile)" Lines="$([System.IO.File]::ReadAllText($(ExportsFile)).Replace('global: _init; _fini;','global: '))" Overwrite="true" />
+  </Target>
+
+  <Target Condition="'$(IsAndroid)' == 'true' and '$(IsWindowsHost)' == 'true'" Name="PrepareNdkBatches" BeforeTargets="IlcCompile">
+    <PropertyGroup>
+      <NdkHostBin>$(ANDROID_NDK_ROOT)\toolchains\llvm\prebuilt\$(NdkHost)\bin\</NdkHostBin>
+    </PropertyGroup>
+    <WriteLinesToFile File="android_clang.cmd" Lines="&quot;$(NdkHostBin)clang.exe&quot; %*" Overwrite="true" />
+    <WriteLinesToFile File="android_llvm-objcopy.cmd" Lines="&quot;$(NdkHostBin)llvm-objcopy.exe&quot; %*" Overwrite="true" />
+  </Target>
+  <Target Condition="'$(IsAndroid)' == 'true' and '$(IsWindowsHost)' == 'true'" Name="RemoveBatchFiles" AfterTargets="LinkNative">
+    <ItemGroup>
+      <BatchFiles Include="android_clang.cmd" />
+      <BatchFiles Include="android_llvm-objcopy.cmd" />
+    </ItemGroup>
+    <Delete Files="@(BatchFiles)" />
+  </Target>
+</Project>

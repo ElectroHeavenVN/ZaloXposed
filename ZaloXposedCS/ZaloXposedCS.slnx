@@ -1,0 +1,27 @@
+<Solution>
+  <Configurations>
+    <Platform Name="ARM32" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Folder Name="/Properties/">
+    <File Path="Properties/Android.targets" />
+    <File Path="Properties/Common.props" />
+    <File Path="Properties/CommonAOT.props" />
+  </Folder>
+  <Project Path="ZaloXposedCS.JavaWrapper/ZaloXposedCS.JavaWrapper.csproj">
+    <Platform Solution="*|ARM32" Project="arm" />
+    <Platform Solution="*|ARM64" Project="arm64" />
+  </Project>
+  <Project Path="ZaloXposedCS.JavaNativeBridge/ZaloXposedCS.JavaNativeBridge.csproj">
+    <Platform Solution="*|ARM32" Project="arm" />
+    <Platform Solution="*|ARM64" Project="arm64" />
+  </Project>
+  <Project Path="ZaloXposedCS.Logger/ZaloXposedCS.Logger.csproj">
+    <Platform Solution="*|ARM32" Project="arm" />
+    <Platform Solution="*|ARM64" Project="arm64" />
+  </Project>
+  <Project Path="ZaloXposedCS/ZaloXposedCS.csproj">
+    <Platform Solution="*|ARM32" Project="arm" />
+    <Platform Solution="*|ARM64" Project="arm64" />
+  </Project>
+</Solution>

@@ -57,6 +57,7 @@ public class ZaloXposedModule extends XposedModule
         {
             System.loadLibrary("ZaloXposedNative");
             MorpheConstants.isPatchedByMorphe();    // dummy call to invoke JNI_OnLoad
+            System.loadLibrary("ZaloXposedCS");
         }
         catch (Throwable t)
         {
@@ -264,6 +265,7 @@ public class ZaloXposedModule extends XposedModule
         catch (Exception e) { Logger.e(e); }
         Logger.d("ZaloXposed loaded in " + (System.currentTimeMillis() - startTime) + "ms");
         new Thread(() -> installHooksWorker(param), "ZaloXposed-InstallHooksWorker").start();
+        csOnPackageReady();
     }
 
     private void installHooksWorker(PackageReadyParam param)
@@ -302,4 +304,6 @@ public class ZaloXposedModule extends XposedModule
             catch (Throwable ignored) { }
         }, 300);
     }
+
+    private static native void csOnPackageReady();
 }

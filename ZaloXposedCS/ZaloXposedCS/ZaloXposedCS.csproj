@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Properties/Common.props" />
+  <Import Project="../Properties/CommonAOT.props" />
+  <Import Project="../Properties/Android.targets" />
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>EHVN.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZaloXposedCS.JavaWrapper\ZaloXposedCS.JavaWrapper.csproj" />
+    <ProjectReference Include="..\ZaloXposedCS.JavaNativeBridge\ZaloXposedCS.JavaNativeBridge.csproj" />
+    <ProjectReference Include="..\ZaloXposedCS.Logger\ZaloXposedCS.Logger.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="$(TargetName)" />
+  </ItemGroup>
+
+</Project>

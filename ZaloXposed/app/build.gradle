@@ -64,7 +64,7 @@ android {
 
     sourceSets {
         main {
-            jniLibs.srcDirs = ["$rootDir/ZaloXposedNative"]
+            jniLibs.srcDirs = ["$rootDir/ZaloXposedNative", "$rootDir/../ZaloXposedCS/Publish/"]
         }
     }
 
