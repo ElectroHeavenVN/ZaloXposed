@@ -12,7 +12,7 @@ internal static partial class MorpheConstants
     [return: MarshalAs(UnmanagedType.I1)]
     public static partial bool IsPatchedByMorphe();
 
-    public static string getModuleName()
+    public static string GetModuleName()
     {
         return IsPatchedByMorphe() ? MORPHE_MODULE_NAME : MODULE_NAME;
     }

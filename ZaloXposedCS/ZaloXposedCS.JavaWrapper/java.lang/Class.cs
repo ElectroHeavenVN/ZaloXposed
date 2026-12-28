@@ -79,6 +79,7 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaClassWrapper(en
             if (jname == default)
                 throw new OutOfMemoryException("Failed to allocate Java string");
             jobject result = env->CallStaticObjectMethod(classClass, m, jname, initialize, loader);
+            JniHelper.ThrowIfException(env);    // ClassNotFoundException
             return new Class(env, result);
         }
     }

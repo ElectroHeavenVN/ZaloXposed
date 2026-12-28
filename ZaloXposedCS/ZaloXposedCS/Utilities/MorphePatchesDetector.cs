@@ -180,7 +180,7 @@ internal static unsafe class MorphePatchesDetector
             Class.forName(env, name, false, classLoader);
             return true;
         }
-        catch (Exception ignored) { }
+        catch (Exception) { }
         return false;
     }
 }

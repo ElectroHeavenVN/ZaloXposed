@@ -1,5 +1,6 @@
 ﻿using EHVN.ZaloXposedCS.JavaNativeBridge;
 using EHVN.ZaloXposedCS.JavaNativeBridge.Helpers;
+using EHVN.ZaloXposedCS.Logger;
 using System;
 
 namespace EHVN.ZaloXposedCS.JavaWrapper;
@@ -12,6 +13,9 @@ public abstract unsafe class JavaClassWrapper : IDisposable
 
     public JavaClassWrapper(JNIEnv* env, jobject javaObject, string expectedClassName = "")
     {
+        ArgumentNullException.ThrowIfNull(env);
+        if (javaObject == default)
+            throw new ArgumentNullException(nameof(javaObject));
         this.javaObject = env->NewGlobalRef(javaObject);
         clazz = (jclass)env->NewGlobalRef(env->GetObjectClass(javaObject));
         if (!string.IsNullOrEmpty(expectedClassName))
@@ -22,9 +26,10 @@ public abstract unsafe class JavaClassWrapper : IDisposable
             // DO NOT use java.lang.Class wrapper here
             // it will cause infinite recursion
             jclass clazzz = env->GetObjectClass(javaObject);
+            jclass classClass = env->FindClass("java/lang/Class");
+            jmethodID getName = env->GetMethodID(classClass, "getName", "()Ljava/lang/String;");
             do
             {
-                jmethodID getName = env->GetMethodID(clazzz, "getName", "()Ljava/lang/String;");
                 className = helper.ToString(env->CallObjectMethod(clazzz, getName)) ?? "";
                 if (className == expectedClassName)
                 {
