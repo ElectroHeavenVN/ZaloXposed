@@ -3,6 +3,9 @@ using EHVN.ZaloXposedCS.JavaNativeBridge.Helpers;
 
 namespace EHVN.ZaloXposedCS.JavaWrapper.java.lang.reflect;
 
+/// <summary>
+/// java.lang.reflect.Field
+/// </summary>
 public unsafe class Field(JNIEnv* env, jobject javaObject) : JavaClassWrapper(env, javaObject, "java.lang.reflect.Field")
 {
     public Class getDeclaringClass()
