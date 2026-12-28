@@ -41,7 +41,7 @@ public unsafe class ClassData
         InterfaceCount = json["interfaceCount"]?.GetValue<int>() ?? 0;
         MethodCount = json["methodCount"]?.GetValue<int>() ?? 0;
         FieldCount = json["fieldCount"]?.GetValue<int>() ?? 0;
-        SuperClassDescriptor = json["superClass"]?.GetValue<string>();
+        SuperClassDescriptor = (json["superClass"] as JsonValue)?.GetValue<string>();
         InterfaceDescriptors = json["interfaces"].Deserialize(DKJsonSrcGenCtx.Default.ListString) ?? [];
     }
 

@@ -42,7 +42,7 @@ public static partial class Log
     {
         string colored = $"{TAG_COLOR}[{caller}]{RESET} {RED}{string.Format(msg, args)}{RESET}";
         if (e != null)
-            colored += $"\n{ORANGE}{e.StackTrace?.Trim()}{RESET}";
+            colored += $"\n{ORANGE}{e}{RESET}";
         __android_log_write((int)LogPriority.Error, TAG, colored);
     }
 
@@ -50,7 +50,7 @@ public static partial class Log
     {
         string colored;
         if (e != null)
-            colored = $"{TAG_COLOR}[{caller}]{RESET}\n{ORANGE}{e.StackTrace?.Trim()}{RESET}";
+            colored = $"{TAG_COLOR}[{caller}]{RESET}\n{ORANGE}{e}{RESET}";
         else
             colored = $"{TAG_COLOR}{caller}{RESET}{RED}null{RESET}";
         __android_log_write((int)LogPriority.Error, TAG, colored);

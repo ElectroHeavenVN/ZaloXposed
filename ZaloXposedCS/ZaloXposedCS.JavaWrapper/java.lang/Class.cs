@@ -211,5 +211,5 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
         }
     }
 
-    public static implicit operator jclass(Class wrapper) => wrapper.javaObject == default ? default : (jclass)wrapper.javaObject;
+    public static implicit operator jclass(Class? wrapper) => (wrapper == null || wrapper.javaObject == default) ? default : (jclass)wrapper.javaObject;
 }

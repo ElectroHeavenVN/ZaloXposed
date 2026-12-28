@@ -34,7 +34,7 @@ public unsafe class Field(JNIEnv* env, jobject javaObject) : AccessibleObject(en
     {
         using JniHelper helper = new JniHelper(env);
         jmethodID m = env->GetMethodID(clazz, "get", "(Ljava/lang/Object;)Ljava/lang/Object;");
-        jobject result = env->CallObjectMethod(javaObject, m, inst ?? default);
+        jobject result = env->CallObjectMethod(javaObject, m, inst);
         JniHelper.ThrowIfException(env);    //IllegalArgumentException, IllegalAccessException
         if (result == default)
             return null;
@@ -52,5 +52,5 @@ public unsafe class Field(JNIEnv* env, jobject javaObject) : AccessibleObject(en
     public string getSignature() => getType().getDescriptor();
     public string getDescriptor() => $"{getDeclaringClass().getDescriptor()}->{getName()}:{getSignature()}";
 
-    public static implicit operator jfieldID(Field wrapper) => wrapper.javaObject == default ? default : wrapper.env->FromReflectedField(wrapper.javaObject);
+    public static implicit operator jfieldID(Field wrapper) => (wrapper == null || wrapper.javaObject == default) ? default : wrapper.env->FromReflectedField(wrapper.javaObject);
 }

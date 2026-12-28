@@ -22,7 +22,7 @@ public partial class CoreUtility
     {
         try
         {
-            string? uid = myUserIDField?.get(default)?.ToString();
+            string? uid = myUserIDField?.get(null)?.ToString();
             if (string.IsNullOrEmpty(uid))
                 return "0";
             return uid;
@@ -35,7 +35,7 @@ public partial class CoreUtility
     {
         try
         {
-            string? str = myUserTokenField?.get(default)?.ToString();
+            string? str = myUserTokenField?.get(null)?.ToString();
             return str ?? "";
         }
         catch (Exception e) { Log.E(e); }
@@ -46,7 +46,7 @@ public partial class CoreUtility
     {
         try
         {
-            return coreUtility?.getDeclaredMethod("getAppContext").invoke(default).ConvertTo<Context>();
+            return coreUtility?.getDeclaredMethod("getAppContext").invoke(null)?.ConvertTo<Context>();
         }
         catch (Exception e) { Log.E(e); }
         return null;
@@ -64,7 +64,7 @@ public partial class CoreUtility
                 continue;
             if (field.getType().getName() == "java.lang.String")
             {
-                string? value = field.get(default)?.ToString();
+                string? value = field.get(null)?.ToString();
                 if (value == null)
                     continue;
                 if (myUserIDField == null && value.All(char.IsDigit))

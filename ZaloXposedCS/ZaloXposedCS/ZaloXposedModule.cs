@@ -23,6 +23,11 @@ internal static unsafe class ZaloXposedModule
         ZaloJavaWrapperEntry.Load(env, ZaloXposedGlobalContext.GetClassLoader());
         DexKitCache.Load();
         MorphePatchesDetector.RunDetect(env, ZaloXposedGlobalContext.GetClassLoader());
+        Utils.Init(env);
+
+        // last
+        DexKitCache.Save();
+        DexKitCache.AutoSave();
         Log.I("OnPackageReady done");
     }
 }

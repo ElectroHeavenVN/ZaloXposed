@@ -23,7 +23,7 @@ public unsafe class Method(JNIEnv* env, jobject javaObject) : Executable(env, ja
         return helper.ToString(env->CallObjectMethod(javaObject, m)) ?? "";
     }
 
-    public JavaObject invoke(jobject inst, params jobject[] args)
+    public JavaObject? invoke(JavaObject? inst, params JavaObject[] args)
     {
         using JniHelper helper = new JniHelper(env);
         jmethodID m = env->GetMethodID(clazz, "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;");
@@ -33,6 +33,8 @@ public unsafe class Method(JNIEnv* env, jobject javaObject) : Executable(env, ja
             env->SetObjectArrayElement(argArray, i, args[i]);
         jobject result = env->CallObjectMethod(javaObject, m, inst, argArray);
         JniHelper.ThrowIfException(env);    //IllegalAccessException, IllegalArgumentException, InvocationTargetException
+        if (result == default)
+            return null;
         return new JavaObject(env, result);
     }
 
@@ -59,5 +61,5 @@ public unsafe class Method(JNIEnv* env, jobject javaObject) : Executable(env, ja
         return new Class(env, result);
     }
 
-    public static implicit operator jmethodID(Method wrapper) => wrapper.javaObject == default ? default : wrapper.env->FromReflectedMethod(wrapper.javaObject);
+    public static implicit operator jmethodID(Method wrapper) => (wrapper == null || wrapper.javaObject == default) ? default : wrapper.env->FromReflectedMethod(wrapper.javaObject);
 }

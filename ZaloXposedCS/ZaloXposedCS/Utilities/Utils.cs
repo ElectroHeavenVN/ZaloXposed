@@ -80,8 +80,8 @@ internal static class Utils
             return "";
         try
         {
-            JavaObject userInfo = getCurrentUserInfoMethod.invoke(default);
-            if (userInfo != default)
+            JavaObject? userInfo = getCurrentUserInfoMethod.invoke(null);
+            if (userInfo != null)
                 return userInfo.ToString();
         }
         catch (Exception e) { Log.E(e); }
@@ -106,8 +106,8 @@ internal static class Utils
             return true;
         try
         {
-            JavaObject result = getIsVietnameseMethod.invoke(default);
-            if (result == default)
+            JavaObject? result = getIsVietnameseMethod.invoke(null);
+            if (result == null)
                 return false;
             return !result.Unbox().z;
         }
@@ -121,8 +121,8 @@ internal static class Utils
             return -1;
         try
         {
-            JavaObject value = getCurrentThemeMethod.invoke(default);
-            if (value != default)
+            JavaObject? value = getCurrentThemeMethod.invoke(null);
+            if (value != null)
                 return value.Unbox().i;
         }
         catch (Exception e) { Log.E(e); }

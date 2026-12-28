@@ -39,9 +39,9 @@ public unsafe class FieldData
         TypeSign = json["typeSign"]?.GetValue<string>() ?? "";
         Modifiers = json["modifiers"]?.GetValue<int>() ?? 0;
         AccessFlags = json["accessFlags"]?.GetValue<int>() ?? 0;
-        DeclaredClassDescriptor = json["declaredClass"]?.GetValue<string>();
+        DeclaredClassDescriptor = (json["declaredClass"] as JsonValue)?.GetValue<string>();
         DeclaredClassEncodeId = json["declaredClassEncodeId"]?.GetValue<long>() ?? 0;
-        TypeDescriptor = json["type"]?.GetValue<string>();
+        TypeDescriptor = (json["type"] as JsonValue)?.GetValue<string>();
     }
 
     public string getDescriptor() => Descriptor;

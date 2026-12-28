@@ -168,9 +168,9 @@ public unsafe class JavaObject : IDisposable
         this.env = env;
     }
 
-    public static implicit operator jobject(JavaObject wrapper) => wrapper.javaObject;
-    public static implicit operator jvalue(JavaObject wrapper) => wrapper.javaObject;
-    
+    public static implicit operator jobject(JavaObject wrapper) => wrapper == null ? default : wrapper.javaObject;
+    public static implicit operator jvalue(JavaObject wrapper) => wrapper == null ? default : new jvalue { l = wrapper.javaObject };
+
     public static void RegisterConverter<T>(Func<JavaObject, T> converter) where T : JavaObject => converters[typeof(T)] = converter;
 
     static string? ReadString(JNIEnv* env, jstring str)
