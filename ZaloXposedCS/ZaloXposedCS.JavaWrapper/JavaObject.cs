@@ -2,7 +2,7 @@
 using EHVN.ZaloXposedCS.JavaNativeBridge.Helpers;
 using EHVN.ZaloXposedCS.JavaWrapper.java.lang;
 using System;
-using static System.Runtime.InteropServices.JavaScript.JSType;
+using System.Collections.Generic;
 
 namespace EHVN.ZaloXposedCS.JavaWrapper;
 
@@ -11,43 +11,12 @@ namespace EHVN.ZaloXposedCS.JavaWrapper;
 /// </summary>
 public unsafe class JavaObject : IDisposable
 {
-    protected JNIEnv* env;
-    protected jclass clazz;
-    protected jobject javaObject;
+    protected internal JNIEnv* env;
+    protected internal jclass clazz;
+    protected internal jobject javaObject;
+    static readonly Dictionary<Type, Delegate> converters = [];
 
-    public JavaObject(JNIEnv* env, jobject javaObject, string expectedClassName = "")
-    {
-        ArgumentNullException.ThrowIfNull(env);
-        if (javaObject == default)
-            throw new ArgumentNullException(nameof(javaObject));
-        this.javaObject = env->NewGlobalRef(javaObject);
-        clazz = (jclass)env->NewGlobalRef(env->GetObjectClass(javaObject));
-        if (!string.IsNullOrEmpty(expectedClassName))
-        {
-            bool isClassMatch = false;
-            string className;
-            using JniHelper helper = new JniHelper(env);
-            // DO NOT use java.lang.Class wrapper here
-            // it will cause infinite recursion
-            jclass clazzz = env->GetObjectClass(javaObject);
-            jclass classClass = env->FindClass("java/lang/Class");
-            jmethodID getName = env->GetMethodID(classClass, "getName", "()Ljava/lang/String;");
-            do
-            {
-                className = helper.ToString(env->CallObjectMethod(clazzz, getName)) ?? "";
-                if (className == expectedClassName)
-                {
-                    isClassMatch = true;
-                    break;
-                }
-                clazzz = env->GetSuperclass(clazzz);
-            }
-            while (clazzz != default);
-            if (!isClassMatch)
-                throw new Exception($"Expected class {expectedClassName}, but got {className}");
-        }
-        this.env = env;
-    }
+    public JavaObject(JNIEnv* env, jobject javaObject, string expectedClassName = "") => Load(env, javaObject, expectedClassName);
 
     public Class getClass()
     {
@@ -77,6 +46,16 @@ public unsafe class JavaObject : IDisposable
         if (TryUnbox("java/lang/Double", "doubleValue", "()D", mid => env->CallDoubleMethod(javaObject, mid), out result))
             return result;
         return default;
+    }
+
+    public T ConvertTo<T>() where T : JavaObject
+    {
+        ThrowIfDisposed();
+        if (this is T direct)
+            return direct;
+        if (converters.TryGetValue(typeof(T), out var del) && del is Func<JavaObject, T> converter)
+            return converter(this);
+        throw new InvalidOperationException($"No converter registered for {typeof(T).Name}.");
     }
 
     public override bool Equals(object? obj)
@@ -155,8 +134,44 @@ public unsafe class JavaObject : IDisposable
 
     protected void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(javaObject == default, this);
 
+    private void Load(JNIEnv* env, jobject javaObject, string expectedClassName)
+    {
+        ArgumentNullException.ThrowIfNull(env);
+        if (javaObject == default)
+            throw new ArgumentNullException(nameof(javaObject));
+        this.javaObject = env->NewGlobalRef(javaObject);
+        clazz = (jclass)env->NewGlobalRef(env->GetObjectClass(javaObject));
+        if (!string.IsNullOrEmpty(expectedClassName))
+        {
+            bool isClassMatch = false;
+            string className;
+            using JniHelper helper = new JniHelper(env);
+            // DO NOT use java.lang.Class wrapper here
+            // it will cause infinite recursion
+            jclass clazzz = env->GetObjectClass(javaObject);
+            jclass classClass = env->FindClass("java/lang/Class");
+            jmethodID getName = env->GetMethodID(classClass, "getName", "()Ljava/lang/String;");
+            do
+            {
+                className = helper.ToString(env->CallObjectMethod(clazzz, getName)) ?? "";
+                if (className == expectedClassName)
+                {
+                    isClassMatch = true;
+                    break;
+                }
+                clazzz = env->GetSuperclass(clazzz);
+            }
+            while (clazzz != default);
+            if (!isClassMatch)
+                throw new Exception($"Expected class {expectedClassName}, but got {className}");
+        }
+        this.env = env;
+    }
+
     public static implicit operator jobject(JavaObject wrapper) => wrapper.javaObject;
     public static implicit operator jvalue(JavaObject wrapper) => wrapper.javaObject;
+    
+    public static void RegisterConverter<T>(Func<JavaObject, T> converter) where T : JavaObject => converters[typeof(T)] = converter;
 
     static string? ReadString(JNIEnv* env, jstring str)
     {

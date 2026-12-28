@@ -12,6 +12,7 @@
     <ProjectReference Include="..\ZaloXposedCS.JavaWrapper\ZaloXposedCS.JavaWrapper.csproj" />
     <ProjectReference Include="..\ZaloXposedCS.JavaNativeBridge\ZaloXposedCS.JavaNativeBridge.csproj" />
     <ProjectReference Include="..\ZaloXposedCS.Logger\ZaloXposedCS.Logger.csproj" />
+    <ProjectReference Include="..\ZaloXposedCS.ZaloJavaWrapper\ZaloXposedCS.ZaloJavaWrapper.csproj" />
   </ItemGroup>
 
   <ItemGroup>

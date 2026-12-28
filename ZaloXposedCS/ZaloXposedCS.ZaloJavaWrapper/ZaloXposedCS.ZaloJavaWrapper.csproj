@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Properties/Common.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>EHVN.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPublishable>false</IsPublishable>
+
+    <NoWarn>$(NoWarn);IDE1006</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZaloXposedCS.JavaWrapper\ZaloXposedCS.JavaWrapper.csproj" />
+    <ProjectReference Include="..\ZaloXposedCS.JavaNativeBridge\ZaloXposedCS.JavaNativeBridge.csproj" />
+    <ProjectReference Include="..\ZaloXposedCS.Logger\ZaloXposedCS.Logger.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="$(TargetName)" />
+  </ItemGroup>
+
+</Project>

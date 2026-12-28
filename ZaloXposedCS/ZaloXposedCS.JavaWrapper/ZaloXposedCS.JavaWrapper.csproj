@@ -19,8 +19,4 @@
     <TrimmerRootAssembly Include="$(TargetName)" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="org.luckypray.dexkit\query\matchers\" />
-  </ItemGroup>
-
 </Project>

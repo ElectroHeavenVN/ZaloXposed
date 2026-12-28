@@ -20,6 +20,10 @@
     <Platform Solution="*|ARM32" Project="arm" />
     <Platform Solution="*|ARM64" Project="arm64" />
   </Project>
+  <Project Path="ZaloXposedCS.ZaloJavaWrapper/ZaloXposedCS.ZaloJavaWrapper.csproj">
+    <Platform Solution="*|ARM32" Project="arm" />
+    <Platform Solution="*|ARM64" Project="arm64" />
+  </Project>
   <Project Path="ZaloXposedCS/ZaloXposedCS.csproj">
     <Platform Solution="*|ARM32" Project="arm" />
     <Platform Solution="*|ARM64" Project="arm64" />

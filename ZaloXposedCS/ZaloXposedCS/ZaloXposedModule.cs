@@ -2,6 +2,7 @@
 using EHVN.ZaloXposedCS.JavaNativeBridge;
 using EHVN.ZaloXposedCS.Logger;
 using EHVN.ZaloXposedCS.Utilities;
+using EHVN.ZaloXposedCS.ZaloJavaWrapper;
 using System.Collections.Generic;
 
 namespace EHVN.ZaloXposedCS;
@@ -19,6 +20,7 @@ internal static unsafe class ZaloXposedModule
     {
         Log.I("OnPackageReady");
         ZaloXposedGlobalContext.Load(env);
+        ZaloJavaWrapperEntry.Load(env, ZaloXposedGlobalContext.GetClassLoader());
         DexKitCache.Load();
         MorphePatchesDetector.RunDetect(env, ZaloXposedGlobalContext.GetClassLoader());
         Log.I("OnPackageReady done");
