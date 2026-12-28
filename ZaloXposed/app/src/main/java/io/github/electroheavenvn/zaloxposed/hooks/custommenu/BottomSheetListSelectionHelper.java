@@ -19,6 +19,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.List;
 
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
 import io.github.electroheavenvn.zaloxposed.settingsmenu.ListSelectionSettingFeature;
 import io.github.electroheavenvn.zaloxposed.utilities.Logger;
 import io.github.electroheavenvn.zaloxposed.utilities.ResourceHelper;
@@ -72,7 +73,7 @@ public final class BottomSheetListSelectionHelper
         if (activeOverlay != null && activeOverlay.getParent() != null)
             return;
         if (sheetClass == null)
-            Init(Utils.GetClassLoader());
+            Init(ZaloXposedGlobalContext.getClassLoader());
         final int matchParent = FrameLayout.LayoutParams.MATCH_PARENT;
         final int wrapContent = LinearLayout.LayoutParams.WRAP_CONTENT;
         Constructor<?> constructor = sheetClass.getConstructor(Context.class);

@@ -43,7 +43,6 @@ import io.github.libxposed.api.XposedModule;
 
 public class ZaloXposedModule extends XposedModule
 {
-    private static DexKitBridge bridge;
     private static final ArrayList<BaseHook> hooks = new ArrayList<>();
     @SuppressLint("StaticFieldLeak")
     private static View customSplash = null;
@@ -118,9 +117,9 @@ public class ZaloXposedModule extends XposedModule
 
     @SuppressWarnings("deprecation")
     @SuppressLint({"DiscouragedApi", "SetTextI18n"})
-    private void hookDisplayCustomSplash(ClassLoader classLoader) throws ClassNotFoundException, NoSuchMethodException
+    private void hookDisplayCustomSplash() throws ClassNotFoundException, NoSuchMethodException
     {
-        Class<?> clazz = Class.forName("com.zing.zalo.ui.ZaloLauncherActivity", false, classLoader);
+        Class<?> clazz = Class.forName("com.zing.zalo.ui.ZaloLauncherActivity", false, ZaloXposedGlobalContext.getClassLoader());
         Method onCreate = clazz.getDeclaredMethod("onCreate", Bundle.class);
         hook(onCreate).setPriority(5).intercept(chain ->
         {
@@ -205,7 +204,6 @@ public class ZaloXposedModule extends XposedModule
             HiddenApiBypass.addHiddenApiExemptions("L");
         long startTime = System.currentTimeMillis();
         Logger.i("Loading ZaloXposed");
-        ClassLoader classLoader = param.getClassLoader();
         try
         {
             ZaloXposedGlobalContext.Load(this, param);
@@ -215,12 +213,10 @@ public class ZaloXposedModule extends XposedModule
         try
         {
             long startInitTime = System.currentTimeMillis();
-            if (bridge == null)
-                bridge = DexKitBridge.create(param.getApplicationInfo().sourceDir);
-            MorphePatchesDetector.Detect(classLoader);
-            Utils.Init(classLoader, bridge);
-            ResourceHelper.Init(bridge, classLoader);
-            SettingsMenu.Init(bridge, classLoader);
+            MorphePatchesDetector.Detect();
+            Utils.Init();
+            ResourceHelper.Init();
+            SettingsMenu.Init();
             long time = System.currentTimeMillis() - startInitTime;
             if (time > 10)
                 Logger.d("Initialization finished in " + time + "ms");
@@ -234,7 +230,7 @@ public class ZaloXposedModule extends XposedModule
         BilibiliThemeManager.Init();
         try
         {
-            hookDisplayCustomSplash(classLoader);
+            hookDisplayCustomSplash();
             BaseJavaHook.setModule(this);
             BaseNativeHook.setModule(this);
             for (BaseHook hook : hooks)
@@ -242,7 +238,7 @@ public class ZaloXposedModule extends XposedModule
                 try
                 {
                     long startHookTime = System.currentTimeMillis();
-                    hook.Init(bridge, param);
+                    hook.Init(ZaloXposedGlobalContext.getBridge(), param);
                     hook.installHooks();
                     long time = System.currentTimeMillis() - startHookTime;
                     if (time > 10)
@@ -270,7 +266,7 @@ public class ZaloXposedModule extends XposedModule
             try
             {
                 long startHookTime = System.currentTimeMillis();
-                hook.Init(bridge, param);
+                hook.Init(ZaloXposedGlobalContext.getBridge(), param);
                 hook.installHooksOnWorkerThread();
                 long time = System.currentTimeMillis() - startHookTime;
                 if (time > 10)

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.electroheavenvn.zaloxposed.MorpheConstants;
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
 import io.github.electroheavenvn.zaloxposed.hooks.custommenu.ListItemSettingHelper;
 import io.github.electroheavenvn.zaloxposed.hooks.custommenu.BottomSheetListSelectionHelper;
 import io.github.electroheavenvn.zaloxposed.hooks.custommenu.TabMeSettingItemHelper;
@@ -50,8 +51,10 @@ public final class SettingsMenu
 
     private static final ArrayList<ISettingItem> settingItems = new ArrayList<>();
 
-    public static void Init(DexKitBridge bridge, ClassLoader classLoader) throws Exception
+    public static void Init() throws Exception
     {
+        DexKitBridge bridge = ZaloXposedGlobalContext.getBridge();
+        ClassLoader classLoader = ZaloXposedGlobalContext.getClassLoader();
         loadSettingItems();
         settingView = Class.forName("com.zing.zalo.ui.settings.SettingView", false, classLoader);
         buildInfoView = Class.forName("com.zing.zalo.ui.settings.devtool.BuildInfoView", false, classLoader);

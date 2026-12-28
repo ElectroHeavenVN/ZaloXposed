@@ -48,7 +48,6 @@ public final class Utils
     private Utils() { }
 
     private static final Map<Class<?>, String> PRIMITIVE_MAP = new HashMap<>();
-    private static ClassLoader sClassLoader;
     private static Class<?> cfgClass;
     private static Method getCurrentUserInfoMethod;
     private static MultiDexContainer<? extends DexBackedDexFile> dexContainer;
@@ -71,11 +70,11 @@ public final class Utils
     }
 
     public static Class<?> GetConfigClass() { return cfgClass; }
-    public static ClassLoader GetClassLoader() { return sClassLoader; }
 
-    public static void Init(ClassLoader classLoader, DexKitBridge bridge) throws Exception
+    public static void Init() throws Exception
     {
-        sClassLoader = classLoader;
+        DexKitBridge bridge = ZaloXposedGlobalContext.getBridge();
+        ClassLoader classLoader = ZaloXposedGlobalContext.getClassLoader();
         getIsVietnameseMethod = DexKitCache.GetMethod("Utils_Config_GetIsVietnamese", () -> bridge.findMethod(FindMethod.create()
             .matcher(MethodMatcher.create()
                 .modifiers(Modifier.PUBLIC | Modifier.STATIC)

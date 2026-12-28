@@ -3,6 +3,8 @@ package io.github.electroheavenvn.zaloxposed;
 import android.content.pm.ApplicationInfo;
 import android.content.res.AssetManager;
 
+import org.luckypray.dexkit.DexKitBridge;
+
 import java.io.File;
 import java.lang.reflect.Method;
 import java.nio.file.Paths;
@@ -34,6 +36,8 @@ public final class ZaloXposedGlobalContext
     public static ClassLoader getClassLoader() { return classLoader; }
     private static AssetManager assetManager;
     public static AssetManager getAssetManager() { return assetManager; }
+    private static DexKitBridge bridge;
+    public static DexKitBridge getBridge() { return bridge; }
 
     @SuppressWarnings({"ResultOfMethodCallIgnored", "JavaReflectionMemberAccess"})
     public static void Load(XposedModule module, XposedModuleInterface.PackageReadyParam param) throws Exception
@@ -57,6 +61,7 @@ public final class ZaloXposedGlobalContext
         assetManager = AssetManager.class.getDeclaredConstructor().newInstance();
         Method addAssetPath = AssetManager.class.getMethod("addAssetPath", String.class);
         addAssetPath.invoke(assetManager, moduleAppInfo.sourceDir);
+        bridge = DexKitBridge.create(zaloBaseApkDir);
         currentZaloVersionCode = Class.forName("com.zing.zalo.BuildConfig", false, param.getClassLoader()).getDeclaredField("VERSION_CODE").getInt(null);
     }
 

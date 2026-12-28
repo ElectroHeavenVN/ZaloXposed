@@ -6,6 +6,8 @@ import android.text.TextUtils;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
+
 public final class CoreUtilityHelper
 {
     private CoreUtilityHelper() { }
@@ -54,7 +56,7 @@ public final class CoreUtilityHelper
     {
         if (coreUtility != null && myUserIDField != null && myUserTokenField == null)
             return;
-        coreUtility = Class.forName("com.zing.zalocore.CoreUtility", true, Utils.GetClassLoader());
+        coreUtility = Class.forName("com.zing.zalocore.CoreUtility", true, ZaloXposedGlobalContext.getClassLoader());
         for (Field field : coreUtility.getDeclaredFields())
         {
             field.setAccessible(true);

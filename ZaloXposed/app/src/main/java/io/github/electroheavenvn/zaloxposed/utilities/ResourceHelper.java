@@ -19,6 +19,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
+
 public final class ResourceHelper
 {
     private ResourceHelper() { }
@@ -29,14 +31,14 @@ public final class ResourceHelper
     private static final Map<Integer, String> typeIdToTypeName = new ConcurrentHashMap<>();
     private static final Map<String, Integer> typeNameToTypeId = new ConcurrentHashMap<>();
 
-    public static void Init(DexKitBridge bridge, ClassLoader classLoader)
+    public static void Init()
     {
         resourceClasses.clear();
         resourceClassesByType.clear();
         resourceMapByType.clear();
         try
         {
-            List<Class<?>> candidates = DexKitCache.GetClasses("ResourceHelper_Candidates", () -> bridge.findClass(FindClass.create()
+            List<Class<?>> candidates = DexKitCache.GetClasses("ResourceHelper_Candidates", () -> ZaloXposedGlobalContext.getBridge().findClass(FindClass.create()
                 .matcher(ClassMatcher.create()
                     .superClass("java.lang.Object")
                     .methodCount(0)
@@ -50,7 +52,7 @@ public final class ResourceHelper
                             .type(int.class)
                         )
                     )
-                )), classLoader);
+                )), ZaloXposedGlobalContext.getClassLoader());
             for (Class<?> clazz : candidates)
             {
                 if (!IsResourceClass(clazz))

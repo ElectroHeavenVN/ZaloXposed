@@ -1,5 +1,7 @@
 package io.github.electroheavenvn.zaloxposed.utilities;
 
+import io.github.electroheavenvn.zaloxposed.ZaloXposedGlobalContext;
+
 /**
  * Partially ported from MorphePatchesDetector.cpp, for cosmetic purpose only.
  * MorphePatchesDetector.cpp remains responsible for managing which features are disabled.
@@ -13,10 +15,11 @@ public final class MorphePatchesDetector
 
     public static boolean GetDetectionResult() { return detectionResult; }
 
-    public static void Detect(ClassLoader classLoader)
+    public static void Detect()
     {
         if (isDetectRan)
             return;
+        ClassLoader classLoader = ZaloXposedGlobalContext.getClassLoader();
         if (DetectZeldrisho(classLoader))
         {
             Logger.d("Detected Zeldrisho patch");
