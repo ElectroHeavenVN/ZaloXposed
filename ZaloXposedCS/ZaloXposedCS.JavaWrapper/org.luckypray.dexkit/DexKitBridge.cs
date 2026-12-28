@@ -15,8 +15,6 @@ public unsafe class DexKitBridge(JNIEnv* env, nint nativeHandle) : IDisposable
 {
     public static DexKitBridge create(JNIEnv* env, string apkPath) => new(env, DexKitNativeInterop.BridgeCreate(apkPath, 0));
 
-    public static DexKitBridge create(string apkPath) => create(null, apkPath);
-
     public bool isValid() => nativeHandle != 0;
 
     public void close()

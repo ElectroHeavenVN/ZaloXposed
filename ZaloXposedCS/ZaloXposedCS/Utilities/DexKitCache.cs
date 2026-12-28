@@ -22,14 +22,14 @@ internal static unsafe class DexKitCache
 {
     const string CACHE_FILE_NAME = "DexKitCache.json";
 
-    delegate jobject JniMemberResolver(JNIEnv* env, jobject loader, string descriptor);
+    delegate JavaObject? JniMemberResolver(JNIEnv* env, ClassLoader loader, string descriptor);
     delegate T JavaWrapperFactory<out T>(JNIEnv* env, jobject obj);
-    delegate string JniDescriptorReader(JNIEnv* env, jobject obj);
+    delegate string JniDescriptorReader(JNIEnv* env, JavaObject obj);
 
     static JsonObject cache = [];
     static bool needsUpdate = false;
     static readonly SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
-    
+
     public static void Load()
     {
         string dir = ZaloXposedGlobalContext.GetZaloXposedDir();
@@ -98,13 +98,13 @@ internal static unsafe class DexKitCache
 
     public static void AutoSave()
     {
-        new Thread(() =>
+        new System.Threading.Thread(() =>
         {
             while (true)
             {
                 try
                 {
-                    Thread.Sleep(10000);
+                    System.Threading.Thread.Sleep(10000);
                     Save();
                 }
                 catch (ThreadInterruptedException)
@@ -117,9 +117,9 @@ internal static unsafe class DexKitCache
         { Name = "DexKitCacheAutoSave" }.Start();
     }
 
-    public static List<Constructor> GetConstructors(JNIEnv* env, string key, Func<List<MethodData>> matcher, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static List<Constructor> GetConstructors(JNIEnv* env, string key, Func<List<MethodData>> matcher, [CallerMemberName] string caller = "")
     {
-        List<Constructor> list = InternalGetConstructors(env, key, matcher, classLoader);
+        List<Constructor> list = InternalGetConstructors(env, key, matcher);
         if (list.Count == 0)
         {
             LogError("Target constructors not found for key: " + key, caller);
@@ -129,9 +129,9 @@ internal static unsafe class DexKitCache
         return list;
     }
 
-    public static Constructor? GetConstructor(JNIEnv* env, string key, Func<List<MethodData>> matcher, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static Constructor? GetConstructor(JNIEnv* env, string key, Func<List<MethodData>> matcher, [CallerMemberName] string caller = "")
     {
-        List<Constructor> list = InternalGetConstructors(env, key, matcher, classLoader);
+        List<Constructor> list = InternalGetConstructors(env, key, matcher);
         if (list.Count == 0)
         {
             LogError("Target constructor not found for key: " + key, caller);
@@ -144,9 +144,9 @@ internal static unsafe class DexKitCache
         return constructor;
     }
 
-    public static List<Class> GetClasses(JNIEnv* env, string key, Func<List<ClassData>> matcher, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static List<Class> GetClasses(JNIEnv* env, string key, Func<List<ClassData>> matcher, [CallerMemberName] string caller = "")
     {
-        List<Class> list = InternalGetClasses(env, key, matcher, classLoader);
+        List<Class> list = InternalGetClasses(env, key, matcher);
         if (list.Count == 0)
         {
             LogError("Target classes not found for key: " + key, caller);
@@ -156,9 +156,9 @@ internal static unsafe class DexKitCache
         return list;
     }
 
-    public static Class? GetClass(JNIEnv* env, string key, Func<List<ClassData>> matcher, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static Class? GetClass(JNIEnv* env, string key, Func<List<ClassData>> matcher, [CallerMemberName] string caller = "")
     {
-        List<Class> list = InternalGetClasses(env, key, matcher, classLoader);
+        List<Class> list = InternalGetClasses(env, key, matcher);
         if (list.Count == 0)
         {
             LogError("Target class not found for key: " + key, caller);
@@ -171,9 +171,9 @@ internal static unsafe class DexKitCache
         return clazz;
     }
 
-    public static List<Field> GetFields(JNIEnv* env, string key, Func<List<FieldData>> matcher, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static List<Field> GetFields(JNIEnv* env, string key, Func<List<FieldData>> matcher, [CallerMemberName] string caller = "")
     {
-        List<Field> list = InternalGetFields(env, key, matcher, classLoader);
+        List<Field> list = InternalGetFields(env, key, matcher);
         if (list.Count == 0)
         {
             LogError("Target fields not found for key: " + key, caller);
@@ -183,9 +183,9 @@ internal static unsafe class DexKitCache
         return list;
     }
 
-    public static Field? GetField(JNIEnv* env, string key, Func<List<FieldData>> matcher, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static Field? GetField(JNIEnv* env, string key, Func<List<FieldData>> matcher, [CallerMemberName] string caller = "")
     {
-        List<Field> list = InternalGetFields(env, key, matcher, classLoader);
+        List<Field> list = InternalGetFields(env, key, matcher);
         if (list.Count == 0)
         {
             LogError("Target field not found for key: " + key, caller);
@@ -198,9 +198,9 @@ internal static unsafe class DexKitCache
         return field;
     }
 
-    public static List<Method> GetMethods(JNIEnv* env, string key, Func<List<MethodData>> matcher, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static List<Method> GetMethods(JNIEnv* env, string key, Func<List<MethodData>> matcher, [CallerMemberName] string caller = "")
     {
-        List<Method> list = InternalGetMethods(env, key, matcher, classLoader);
+        List<Method> list = InternalGetMethods(env, key, matcher);
         if (list.Count == 0)
         {
             LogError("Target methods not found for key: " + key, caller);
@@ -210,9 +210,9 @@ internal static unsafe class DexKitCache
         return list;
     }
 
-    public static Method? GetMethod(JNIEnv* env, string key, Func<List<MethodData>> matcher, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static Method? GetMethod(JNIEnv* env, string key, Func<List<MethodData>> matcher, [CallerMemberName] string caller = "")
     {
-        List<Method> list = InternalGetMethods(env, key, matcher, classLoader);
+        List<Method> list = InternalGetMethods(env, key, matcher);
         if (list.Count == 0)
         {
             LogError("Target method not found for key: " + key, caller);
@@ -225,9 +225,9 @@ internal static unsafe class DexKitCache
         return method;
     }
 
-    public static List<Constructor> GetConstructorsRaw(JNIEnv* env, string key, ClassLoader classLoader)
+    public static List<Constructor> GetConstructorsRaw(JNIEnv* env, string key)
     {
-        return GetCachedRaw(env, "constructors", key, classLoader, JniReflection.GetConstructor, static (env, obj) =>
+        return GetCachedRaw(env, "constructors", key, JniReflection.GetConstructor, static (env, obj) =>
         {
             Constructor constructor = new Constructor(env, obj);
             constructor.setAccessible(true);
@@ -235,9 +235,9 @@ internal static unsafe class DexKitCache
         });
     }
 
-    public static Constructor? GetConstructorRaw(JNIEnv* env, string key, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static Constructor? GetConstructorRaw(JNIEnv* env, string key, [CallerMemberName] string caller = "")
     {
-        List<Constructor> list = GetConstructorsRaw(env, key, classLoader);
+        List<Constructor> list = GetConstructorsRaw(env, key);
         if (list.Count == 0)
             return null;
         if (list.Count > 1)
@@ -247,7 +247,7 @@ internal static unsafe class DexKitCache
 
     public static void SetConstructorsRaw(JNIEnv* env, string key, List<Constructor> constructors)
     {
-        SetCachedRaw(env, "constructors", key, constructors, static (env, obj) => JniReflection.GetMethodDescriptor(env, obj, knownIsCtor: true));
+        SetCachedRaw(env, "constructors", key, constructors, static (env, obj) => ((Constructor)obj).getDescriptor());
     }
 
     public static void SetConstructorRaw(JNIEnv* env, string key, Constructor constructor)
@@ -255,14 +255,14 @@ internal static unsafe class DexKitCache
         SetConstructorsRaw(env, key, [constructor]);
     }
 
-    public static List<Class> GetClassesRaw(JNIEnv* env, string key, ClassLoader classLoader)
+    public static List<Class> GetClassesRaw(JNIEnv* env, string key)
     {
-        return GetCachedRaw(env, "classes", key, classLoader, static (env, loader, desc) => JniReflection.GetClass(env, loader, desc), static (env, obj) => new Class(env, obj));
+        return GetCachedRaw(env, "classes", key, static (env, loader, desc) => JniReflection.GetClass(env, loader, desc), static (env, obj) => new Class(env, obj));
     }
 
-    public static Class? GetClassRaw(JNIEnv* env, string key, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static Class? GetClassRaw(JNIEnv* env, string key, [CallerMemberName] string caller = "")
     {
-        List<Class> list = GetClassesRaw(env, key, classLoader);
+        List<Class> list = GetClassesRaw(env, key);
         if (list.Count == 0)
             return null;
         if (list.Count > 1)
@@ -272,7 +272,7 @@ internal static unsafe class DexKitCache
 
     public static void SetClassesRaw(JNIEnv* env, string key, List<Class> classes)
     {
-        SetCachedRaw(env, "classes", key, classes, static (env, obj) => JniReflection.GetClassDescriptor(env, (jclass)obj));
+        SetCachedRaw(env, "classes", key, classes, static (env, obj) => ((Class)obj).getDescriptor());
     }
 
     public static void SetClassRaw(JNIEnv* env, string key, Class clazz)
@@ -280,9 +280,9 @@ internal static unsafe class DexKitCache
         SetClassesRaw(env, key, [clazz]);
     }
 
-    public static List<Field> GetFieldsRaw(JNIEnv* env, string key, ClassLoader classLoader)
+    public static List<Field> GetFieldsRaw(JNIEnv* env, string key)
     {
-        return GetCachedRaw(env, "fields", key, classLoader, JniReflection.GetField, static (env, obj) =>
+        return GetCachedRaw(env, "fields", key, JniReflection.GetField, static (env, obj) =>
         {
             Field field = new Field(env, obj);
             field.setAccessible(true);
@@ -290,9 +290,9 @@ internal static unsafe class DexKitCache
         });
     }
 
-    public static Field? GetFieldRaw(JNIEnv* env, string key, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static Field? GetFieldRaw(JNIEnv* env, string key, [CallerMemberName] string caller = "")
     {
-        List<Field> list = GetFieldsRaw(env, key, classLoader);
+        List<Field> list = GetFieldsRaw(env, key);
         if (list.Count == 0)
             return null;
         if (list.Count > 1)
@@ -302,7 +302,7 @@ internal static unsafe class DexKitCache
 
     public static void SetFieldsRaw(JNIEnv* env, string key, List<Field> fields)
     {
-        SetCachedRaw(env, "fields", key, fields, JniReflection.GetFieldDescriptor);
+        SetCachedRaw(env, "fields", key, fields, static (env, obj) => ((Field)obj).getDescriptor());
     }
 
     public static void SetFieldRaw(JNIEnv* env, string key, Field field)
@@ -310,9 +310,9 @@ internal static unsafe class DexKitCache
         SetFieldsRaw(env, key, [field]);
     }
 
-    public static List<Method> GetMethodsRaw(JNIEnv* env, string key, ClassLoader classLoader)
+    public static List<Method> GetMethodsRaw(JNIEnv* env, string key)
     {
-        return GetCachedRaw(env, "methods", key, classLoader, JniReflection.GetMethod, static (env, obj) =>
+        return GetCachedRaw(env, "methods", key, JniReflection.GetMethod, static (env, obj) =>
         {
             Method method = new Method(env, obj);
             method.setAccessible(true);
@@ -320,9 +320,9 @@ internal static unsafe class DexKitCache
         });
     }
 
-    public static Method? GetMethodRaw(JNIEnv* env, string key, ClassLoader classLoader, [CallerMemberName] string caller = "")
+    public static Method? GetMethodRaw(JNIEnv* env, string key, [CallerMemberName] string caller = "")
     {
-        List<Method> list = GetMethodsRaw(env, key, classLoader);
+        List<Method> list = GetMethodsRaw(env, key);
         if (list.Count == 0)
             return null;
         if (list.Count > 1)
@@ -332,7 +332,7 @@ internal static unsafe class DexKitCache
 
     public static void SetMethodsRaw(JNIEnv* env, string key, List<Method> methods)
     {
-        SetCachedRaw(env, "methods", key, methods, static (env, obj) => JniReflection.GetMethodDescriptor(env, obj, knownIsCtor: false));
+        SetCachedRaw(env, "methods", key, methods, static (env, obj) => ((Method)obj).getDescriptor());
     }
 
     public static void SetMethodRaw(JNIEnv* env, string key, Method method)
@@ -340,30 +340,22 @@ internal static unsafe class DexKitCache
         SetMethodsRaw(env, key, [method]);
     }
 
-    static List<T> GetCachedRaw<T>(JNIEnv* env, string category, string key, ClassLoader classLoader, JniMemberResolver resolver, JavaWrapperFactory<T> factory)
+    static List<T> GetCachedRaw<T>(JNIEnv* env, string category, string key, JniMemberResolver resolver, JavaWrapperFactory<T> factory)
     {
         try
         {
             if (cache[category] is JsonObject obj && obj[key] is JsonArray cached && cached.Count > 0)
             {
-                jobject loaderObj = classLoader is not null ? (jobject)classLoader : default;
                 List<T> items = [];
                 foreach (var item in cached)
                 {
                     string? descriptor = item?.GetValue<string>();
                     if (string.IsNullOrEmpty(descriptor))
                         continue;
-                    jobject memberObj = resolver(env, loaderObj, descriptor);
-                    if (memberObj.IsNull)
+                    JavaObject? member = resolver(env, ZaloXposedGlobalContext.GetClassLoader(), descriptor);
+                    if (member == null)
                         continue;
-                    try
-                    {
-                        items.Add(factory(env, memberObj));
-                    }
-                    finally
-                    {
-                        env->DeleteLocalRef(memberObj);
-                    }
+                    items.Add(factory(env, member));
                 }
                 return items;
             }
@@ -372,7 +364,7 @@ internal static unsafe class DexKitCache
         return [];
     }
 
-    static void SetCachedRaw<T>(JNIEnv* env, string category, string key, List<T> items, JniDescriptorReader reader) where T : JavaClassWrapper
+    static void SetCachedRaw<T>(JNIEnv* env, string category, string key, List<T> items, JniDescriptorReader reader) where T : JavaObject
     {
         try
         {
@@ -392,9 +384,9 @@ internal static unsafe class DexKitCache
         catch (Exception e) { Log.E(e); }
     }
 
-    static List<Constructor> InternalGetConstructors(JNIEnv* env, string key, Func<List<MethodData>> matcher, ClassLoader classLoader)
+    static List<Constructor> InternalGetConstructors(JNIEnv* env, string key, Func<List<MethodData>> matcher)
     {
-        List<Constructor> cached = GetConstructorsRaw(env, key, classLoader);
+        List<Constructor> cached = GetConstructorsRaw(env, key);
         if (cached.Count > 0)
             return cached;
         try
@@ -408,7 +400,7 @@ internal static unsafe class DexKitCache
             {
                 try
                 {
-                    Constructor constructor = md.getConstructorInstance(classLoader);
+                    Constructor constructor = md.getConstructorInstance(ZaloXposedGlobalContext.GetClassLoader());
                     constructor.setAccessible(true);
                     result.Add(constructor);
                     descriptors.Add(md.getDescriptor());
@@ -424,9 +416,9 @@ internal static unsafe class DexKitCache
         return [];
     }
 
-    static List<Class> InternalGetClasses(JNIEnv* env, string key, Func<List<ClassData>> matcher, ClassLoader classLoader)
+    static List<Class> InternalGetClasses(JNIEnv* env, string key, Func<List<ClassData>> matcher)
     {
-        List<Class> cached = GetClassesRaw(env, key, classLoader);
+        List<Class> cached = GetClassesRaw(env, key);
         if (cached.Count > 0)
             return cached;
         try
@@ -440,7 +432,7 @@ internal static unsafe class DexKitCache
             {
                 try
                 {
-                    Class clazz = cd.getInstance(classLoader);
+                    Class clazz = cd.getInstance(ZaloXposedGlobalContext.GetClassLoader());
                     result.Add(clazz);
                     descriptors.Add(cd.getDescriptor());
                 }
@@ -455,9 +447,9 @@ internal static unsafe class DexKitCache
         return [];
     }
 
-    static List<Field> InternalGetFields(JNIEnv* env, string key, Func<List<FieldData>> matcher, ClassLoader classLoader)
+    static List<Field> InternalGetFields(JNIEnv* env, string key, Func<List<FieldData>> matcher)
     {
-        List<Field> cached = GetFieldsRaw(env, key, classLoader);
+        List<Field> cached = GetFieldsRaw(env, key);
         if (cached.Count > 0)
             return cached;
         try
@@ -471,7 +463,7 @@ internal static unsafe class DexKitCache
             {
                 try
                 {
-                    Field field = fd.getFieldInstance(classLoader);
+                    Field field = fd.getFieldInstance(ZaloXposedGlobalContext.GetClassLoader());
                     field.setAccessible(true);
                     result.Add(field);
                     descriptors.Add(fd.getDescriptor());
@@ -487,9 +479,9 @@ internal static unsafe class DexKitCache
         return [];
     }
 
-    static List<Method> InternalGetMethods(JNIEnv* env, string key, Func<List<MethodData>> matcher, ClassLoader classLoader)
+    static List<Method> InternalGetMethods(JNIEnv* env, string key, Func<List<MethodData>> matcher)
     {
-        List<Method> cached = GetMethodsRaw(env, key, classLoader);
+        List<Method> cached = GetMethodsRaw(env, key);
         if (cached.Count > 0)
             return cached;
         try
@@ -503,7 +495,7 @@ internal static unsafe class DexKitCache
             {
                 try
                 {
-                    Method method = md.getMethodInstance(classLoader);
+                    Method method = md.getMethodInstance(ZaloXposedGlobalContext.GetClassLoader());
                     method.setAccessible(true);
                     result.Add(method);
                     descriptors.Add(md.getDescriptor());
@@ -526,217 +518,61 @@ internal static unsafe class DexKitCache
     /// <summary>
     /// Ported from DexKitCacheNative.cpp
     /// </summary>
-    static unsafe class JniReflection
+    static class JniReflection
     {
-        static jobject CallObj(JNIEnv* env, jobject obj, string cls, string name, string sig)
+        static ClassLoader GetDefaultLoader(JNIEnv* env)
         {
-            if (obj.IsNull)
-                return default;
-            jclass c = env->FindClass(cls);
-            if (c.IsNull)
-            {
-                if (env->ExceptionCheck())
-                    env->ExceptionClear();
-                return default;
-            }
-            jmethodID m = env->GetMethodID(c, name, sig);
-            jobject r = !m.IsNull ? env->CallObjectMethod(obj, m) : default;
-            env->DeleteLocalRef(c);
-            if (env->ExceptionCheck())
-            {
-                env->ExceptionClear();
-                if (!r.IsNull)
-                    env->DeleteLocalRef(r);
-                return default;
-            }
-            return r;
-        }
-
-        static jobject GetDefaultLoader(JNIEnv* env)
-        {
-            jobject loader = default;
-            jclass threadCls = env->FindClass("java/lang/Thread");
-            if (!threadCls.IsNull)
-            {
-                jmethodID curThreadMid = env->GetStaticMethodID(threadCls, "currentThread", "()Ljava/lang/Thread;");
-                jobject curThread = !curThreadMid.IsNull ? env->CallStaticObjectMethod(threadCls, curThreadMid) : default;
-                env->DeleteLocalRef(threadCls);
-                if (env->ExceptionCheck())
-                {
-                    env->ExceptionClear();
-                    if (!curThread.IsNull)
-                    {
-                        env->DeleteLocalRef(curThread);
-                        curThread = default;
-                    }
-                }
-                if (!curThread.IsNull)
-                {
-                    loader = CallObj(env, curThread, "java/lang/Thread", "getContextClassLoader", "()Ljava/lang/ClassLoader;");
-                    env->DeleteLocalRef(curThread);
-                }
-            }
-            else if (env->ExceptionCheck())
-                env->ExceptionClear();
-            if (loader.IsNull)
-            {
-                jclass clCls = env->FindClass("java/lang/ClassLoader");
-                if (!clCls.IsNull)
-                {
-                    jmethodID sysClMid = env->GetStaticMethodID(clCls, "getSystemClassLoader", "()Ljava/lang/ClassLoader;");
-                    loader = !sysClMid.IsNull ? env->CallStaticObjectMethod(clCls, sysClMid) : default;
-                    env->DeleteLocalRef(clCls);
-                    if (env->ExceptionCheck())
-                    {
-                        env->ExceptionClear();
-                        if (!loader.IsNull)
-                        {
-                            env->DeleteLocalRef(loader);
-                            loader = default;
-                        }
-                    }
-                }
-                else if (env->ExceptionCheck())
-                    env->ExceptionClear();
-            }
+            ClassLoader? loader = JavaWrapper.java.lang.Thread.currentThread(env).getContextClassLoader();
+            loader ??= ClassLoader.getSystemClassLoader(env);
             return loader;
         }
 
-        static jobject WalkHierarchy(JNIEnv* env, jclass rootCls, Func<jclass, jobject> finder)
+        static T? WalkHierarchy<T>(Class rootCls, Func<Class, T?> finder)
         {
-            jclass cur = (jclass)env->NewLocalRef(rootCls);
-            List<jclass> ifaces = [];
-            jobject found = default;
+            Class? cur = rootCls;
+            List<Class> ifaces = [];
+            T? found = default;
 
-            void CollectInterfaces(jclass target)
+            void CollectInterfaces(Class target)
             {
-                jobjectArray arr = (jobjectArray)CallObj(env, target, "java/lang/Class", "getInterfaces", "()[Ljava/lang/Class;");
-                if (arr.IsNull)
-                    return;
-                try
+                var arr = target.getInterfaces();
+                for (int i = 0; i < arr.Length; ++i)
                 {
-                    int n = env->GetArrayLength(arr);
-                    for (int i = 0; i < n; ++i)
+                    bool seen = false;
+                    foreach (Class existing in ifaces)
                     {
-                        jclass itf = (jclass)env->GetObjectArrayElement(arr, i);
-                        if (itf.IsNull)
-                            continue;
-                        bool seen = false;
-                        foreach (jclass existing in ifaces)
+                        if (arr[i].Equals(existing))
                         {
-                            if (env->IsSameObject(existing, itf))
-                            {
-                                seen = true;
-                                break;
-                            }
-                        }
-                        if (!seen)
-                            ifaces.Add(itf);
-                        else
-                            env->DeleteLocalRef(itf);
-                    }
-                }
-                finally
-                {
-                    env->DeleteLocalRef(arr);
-                }
-            }
-
-            try
-            {
-                while (!cur.IsNull && found.IsNull)
-                {
-                    found = finder(cur);
-                    if (!found.IsNull)
-                        break;
-                    CollectInterfaces(cur);
-                    jclass superCls = (jclass)CallObj(env, cur, "java/lang/Class", "getSuperclass", "()Ljava/lang/Class;");
-                    env->DeleteLocalRef(cur);
-                    cur = superCls;
-                }
-                for (int idx = 0; idx < ifaces.Count && found.IsNull; ++idx)
-                {
-                    found = finder(ifaces[idx]);
-                    if (found.IsNull)
-                        CollectInterfaces(ifaces[idx]);
-                }
-                return found;
-            }
-            finally
-            {
-                if (!cur.IsNull)
-                    env->DeleteLocalRef(cur);
-                foreach (jclass itf in ifaces)
-                    env->DeleteLocalRef(itf);
-            }
-        }
-
-        public static string GetClassDescriptor(JNIEnv* env, jclass cls)
-        {
-            if (cls.IsNull)
-                return "";
-            string name = JniHelper.ToString(env, CallObj(env, cls, "java/lang/Class", "getName", "()Ljava/lang/String;")) ?? "";
-            if (string.IsNullOrEmpty(name))
-                return "";
-            return name switch
-            {
-                "void" => "V",
-                "boolean" => "Z",
-                "byte" => "B",
-                "char" => "C",
-                "short" => "S",
-                "int" => "I",
-                "long" => "J",
-                "float" => "F",
-                "double" => "D",
-                _ => name.StartsWith('[') ? name.Replace('.', '/') : $"L{name.Replace('.', '/')};"
-            };
-        }
-
-        static string BuildMethodSignature(JNIEnv* env, jobject method, bool isCtor)
-        {
-            string cls = isCtor ? "java/lang/reflect/Constructor" : "java/lang/reflect/Method";
-            StringBuilder sb = new("(");
-            jobjectArray paramTypes = (jobjectArray)CallObj(env, method, cls, "getParameterTypes", "()[Ljava/lang/Class;");
-            if (!paramTypes.IsNull)
-            {
-                try
-                {
-                    int n = env->GetArrayLength(paramTypes);
-                    for (int i = 0; i < n; ++i)
-                    {
-                        jclass p = (jclass)env->GetObjectArrayElement(paramTypes, i);
-                        if (!p.IsNull)
-                        {
-                            sb.Append(GetClassDescriptor(env, p));
-                            env->DeleteLocalRef(p);
+                            seen = true;
+                            break;
                         }
                     }
-                }
-                finally
-                {
-                    env->DeleteLocalRef(paramTypes);
+                    if (!seen)
+                        ifaces.Add(arr[i]);
                 }
             }
-            sb.Append(')');
-            if (isCtor)
+
+            while (cur != null && found == null)
             {
-                sb.Append('V');
-                return sb.ToString();
+                found = finder(cur);
+                if (found != null)
+                    break;
+                CollectInterfaces(cur);
+                cur = cur.getSuperclass();
             }
-            jclass ret = (jclass)CallObj(env, method, cls, "getReturnType", "()Ljava/lang/Class;");
-            if (!ret.IsNull)
+            for (int idx = 0; idx < ifaces.Count && found == null; ++idx)
             {
-                sb.Append(GetClassDescriptor(env, ret));
-                env->DeleteLocalRef(ret);
+                found = finder(ifaces[idx]);
+                if (found == null)
+                    CollectInterfaces(ifaces[idx]);
             }
-            return sb.ToString();
+            return found;
         }
 
-        public static jclass GetClass(JNIEnv* env, jobject loader, string classDesc)
+        public static Class? GetClass(JNIEnv* env, ClassLoader loader, string classDesc)
         {
             if (string.IsNullOrEmpty(classDesc))
-                return default;
+                return null;
             string? primitiveWrapper = classDesc switch
             {
                 "V" => "java/lang/Void",
@@ -752,281 +588,112 @@ internal static unsafe class DexKitCache
             };
             if (primitiveWrapper != null)
             {
+                using JniHelper helper = new JniHelper(env);
                 jclass wCls = env->FindClass(primitiveWrapper);
                 if (wCls.IsNull)
                 {
                     if (env->ExceptionCheck())
                         env->ExceptionClear();
-                    return default;
+                    return null;
                 }
                 jfieldID typeFid = env->GetStaticFieldID(wCls, "TYPE", "Ljava/lang/Class;");
                 jclass primCls = !typeFid.IsNull ? (jclass)env->GetStaticObjectField(wCls, typeFid) : default;
-                env->DeleteLocalRef(wCls);
                 if (env->ExceptionCheck())
                 {
                     env->ExceptionClear();
-                    if (!primCls.IsNull)
-                        env->DeleteLocalRef(primCls);
-                    return default;
+                    return null;
                 }
-                return primCls;
+                return primCls.IsNull ? null : new Class(env, primCls);
             }
             string name = classDesc;
             if (name.Length >= 2 && name[0] == 'L' && name[^1] == ';')
                 name = name[1..^1];
             name = name.Replace('/', '.');
-            jclass clsClass = env->FindClass("java/lang/Class");
-            if (clsClass.IsNull)
+            return Class.forName(env, name, false, loader ?? GetDefaultLoader(env));
+        }
+
+        public static Executable? GetExecutable(JNIEnv* env, ClassLoader loader, string desc)
+        {
+            if (string.IsNullOrEmpty(desc))
+                return null;
+            int arrow = desc.IndexOf("->", StringComparison.Ordinal);
+            if (arrow < 0)
+                return null;
+            int paren = desc.IndexOf('(', arrow + 2);
+            if (paren < 0)
+                return null;
+            string name = desc[(arrow + 2)..paren];
+            string sig = desc[paren..];
+            Class? cls = GetClass(env, loader, desc[..arrow]);
+            if (cls == null)
+                return null;
+            if (name == "<init>")
             {
-                if (env->ExceptionCheck())
-                    env->ExceptionClear();
-                return default;
-            }
-            jmethodID forName = env->GetStaticMethodID(clsClass, "forName", "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;");
-            if (forName.IsNull)
-            {
-                if (env->ExceptionCheck())
-                    env->ExceptionClear();
-                env->DeleteLocalRef(clsClass);
-                return default;
-            }
-            jstring jname = env->NewStringUTF(name);
-            jobject fallbackLoader = default;
-            jobject activeLoader = loader;
-            if (activeLoader.IsNull)
-            {
-                fallbackLoader = GetDefaultLoader(env);
-                activeLoader = fallbackLoader;
-            }
-            try
-            {
-                jclass result = (jclass)env->CallStaticObjectMethod(clsClass, forName, jname, JNI.JNI_FALSE, activeLoader);
-                if (env->ExceptionCheck())
+                Constructor? result = null;
+                Constructor[] arr = cls.getDeclaredConstructors();
+                foreach (Constructor ctor in arr)
                 {
-                    if (!result.IsNull)
+                    if (ctor.getSignature() == sig)
                     {
-                        env->DeleteLocalRef(result);
-                        result = default;
-                    }
-                    if (loader.IsNull && !activeLoader.IsNull)
-                    {
-                        env->ExceptionClear();
-                        result = (jclass)env->CallStaticObjectMethod(clsClass, forName, jname, JNI.JNI_FALSE, default(jobject));
-                    }
-                    if (env->ExceptionCheck())
-                    {
-                        env->ExceptionDescribe();
-                        env->ExceptionClear();
-                        if (!result.IsNull)
-                            env->DeleteLocalRef(result);
-                        result = default;
+                        result = ctor;
+                        break;
                     }
                 }
                 return result;
             }
-            finally
+            return WalkHierarchy(cls, cur =>
             {
-                if (!fallbackLoader.IsNull)
-                    env->DeleteLocalRef(fallbackLoader);
-                if (!jname.IsNull)
-                    env->DeleteLocalRef(jname);
-                env->DeleteLocalRef(clsClass);
-            }
-        }
-
-        public static jobject GetMethod(JNIEnv* env, jobject loader, string desc)
-        {
-            if (string.IsNullOrEmpty(desc))
-                return default;
-            int arrow = desc.IndexOf("->", StringComparison.Ordinal);
-            if (arrow < 0)
-                return default;
-            int paren = desc.IndexOf('(', arrow + 2);
-            if (paren < 0)
-                return default;
-            string name = desc[(arrow + 2)..paren];
-            string sig = desc[paren..];
-            jclass cls = GetClass(env, loader, desc[..arrow]);
-            if (cls.IsNull)
-                return default;
-
-            try
-            {
-                if (name == "<init>")
+                Method[] arr = cur.getDeclaredMethods();
+                foreach (Method m in arr)
                 {
-                    jobject result = default;
-                    jobjectArray arr = (jobjectArray)CallObj(env, cls, "java/lang/Class", "getDeclaredConstructors", "()[Ljava/lang/reflect/Constructor;");
-                    if (!arr.IsNull)
-                    {
-                        try
-                        {
-                            int n = env->GetArrayLength(arr);
-                            for (int i = 0; i < n; ++i)
-                            {
-                                jobject ctor = env->GetObjectArrayElement(arr, i);
-                                if (ctor.IsNull)
-                                    continue;
-                                if (BuildMethodSignature(env, ctor, isCtor: true) == sig)
-                                {
-                                    result = ctor;
-                                    break;
-                                }
-                                env->DeleteLocalRef(ctor);
-                            }
-                        }
-                        finally
-                        {
-                            env->DeleteLocalRef(arr);
-                        }
-                    }
-                    return result;
+                    if (m.getName() == name && m.getSignature() == sig)
+                        return m;
                 }
-                return WalkHierarchy(env, cls, cur =>
-                {
-                    jobjectArray arr = (jobjectArray)CallObj(env, cur, "java/lang/Class", "getDeclaredMethods", "()[Ljava/lang/reflect/Method;");
-                    if (arr.IsNull)
-                        return default;
-                    jobject matched = default;
-                    try
-                    {
-                        int n = env->GetArrayLength(arr);
-                        for (int i = 0; i < n; ++i)
-                        {
-                            jobject m = env->GetObjectArrayElement(arr, i);
-                            if (m.IsNull)
-                                continue;
-                            string mName = JniHelper.ToString(env, CallObj(env, m, "java/lang/reflect/Method", "getName", "()Ljava/lang/String;")) ?? "";
-                            if (mName == name && BuildMethodSignature(env, m, isCtor: false) == sig)
-                            {
-                                matched = m;
-                                break;
-                            }
-                            env->DeleteLocalRef(m);
-                        }
-                    }
-                    finally
-                    {
-                        env->DeleteLocalRef(arr);
-                    }
-                    return matched;
-                });
-            }
-            finally
-            {
-                env->DeleteLocalRef(cls);
-            }
+                return null;
+            });
         }
 
-        public static jobject GetConstructor(JNIEnv* env, jobject loader, string desc)
+        public static Method? GetMethod(JNIEnv* env, ClassLoader loader, string desc)
         {
-            return GetMethod(env, loader, desc);
+            Executable? executable = GetExecutable(env, loader, desc);
+            if (executable is Method method)
+                return method;
+            return null;
         }
 
-        public static jobject GetField(JNIEnv* env, jobject loader, string desc)
+        public static Constructor? GetConstructor(JNIEnv* env, ClassLoader loader, string desc)
+        {
+            Executable? executable = GetExecutable(env, loader, desc);
+            if (executable is Constructor ctor)
+                return ctor;
+            return null;
+        }
+
+        public static Field? GetField(JNIEnv* env, ClassLoader loader, string desc)
         {
             if (string.IsNullOrEmpty(desc))
-                return default;
+                return null;
             int arrow = desc.IndexOf("->", StringComparison.Ordinal);
             if (arrow < 0)
-                return default;
+                return null;
             int colon = desc.IndexOf(':', arrow + 2);
             if (colon < 0)
-                return default;
+                return null;
             string name = desc[(arrow + 2)..colon];
             string sig = desc[(colon + 1)..];
-            jclass cls = GetClass(env, loader, desc[..arrow]);
-            if (cls.IsNull)
-                return default;
-            try
+            Class? cls = GetClass(env, loader, desc[..arrow]);
+            if (cls == null)
+                return null;
+            return WalkHierarchy(cls, cur =>
             {
-                return WalkHierarchy(env, cls, cur =>
+                Field[] arr = cur.getDeclaredFields();
+                foreach (Field f in arr)
                 {
-                    jobjectArray arr = (jobjectArray)CallObj(env, cur, "java/lang/Class", "getDeclaredFields", "()[Ljava/lang/reflect/Field;");
-                    if (arr.IsNull)
-                        return default;
-                    jobject matched = default;
-                    try
-                    {
-                        int n = env->GetArrayLength(arr);
-                        for (int i = 0; i < n; ++i)
-                        {
-                            jobject f = env->GetObjectArrayElement(arr, i);
-                            if (f.IsNull)
-                                continue;
-                            string fName = JniHelper.ToString(env, CallObj(env, f, "java/lang/reflect/Field", "getName", "()Ljava/lang/String;")) ?? "";
-                            if (fName == name)
-                            {
-                                jclass type = (jclass)CallObj(env, f, "java/lang/reflect/Field", "getType", "()Ljava/lang/Class;");
-                                string fSig = GetClassDescriptor(env, type);
-                                if (!type.IsNull)
-                                    env->DeleteLocalRef(type);
-                                if (fSig == sig)
-                                {
-                                    matched = f;
-                                    break;
-                                }
-                            }
-                            env->DeleteLocalRef(f);
-                        }
-                    }
-                    finally
-                    {
-                        env->DeleteLocalRef(arr);
-                    }
-                    return matched;
-                });
-            }
-            finally
-            {
-                env->DeleteLocalRef(cls);
-            }
-        }
-
-        public static string GetMethodDescriptor(JNIEnv* env, jobject method, bool? knownIsCtor = null)
-        {
-            if (method.IsNull)
-                return "";
-            bool isCtor;
-            if (knownIsCtor.HasValue)
-                isCtor = knownIsCtor.Value;
-            else
-            {
-                jclass ctorCls = env->FindClass("java/lang/reflect/Constructor");
-                if (ctorCls.IsNull)
-                {
-                    if (env->ExceptionCheck())
-                        env->ExceptionClear();
-                    return "";
+                    if (f.getName() == name && f.getSignature() == sig)
+                        return f;
                 }
-                isCtor = env->IsInstanceOf(method, ctorCls);
-                env->DeleteLocalRef(ctorCls);
-            }
-            string cls = isCtor ? "java/lang/reflect/Constructor" : "java/lang/reflect/Method";
-            jclass decl = (jclass)CallObj(env, method, cls, "getDeclaringClass", "()Ljava/lang/Class;");
-            if (decl.IsNull)
-                return "";
-            string declDesc = GetClassDescriptor(env, decl);
-            env->DeleteLocalRef(decl);
-            string name = isCtor ? "<init>" : JniHelper.ToString(env, CallObj(env, method, cls, "getName", "()Ljava/lang/String;")) ?? "";
-            return $"{declDesc}->{name}{BuildMethodSignature(env, method, isCtor)}";
-        }
-
-        public static string GetFieldDescriptor(JNIEnv* env, jobject field)
-        {
-            if (field.IsNull)
-                return "";
-            const string cls = "java/lang/reflect/Field";
-            jclass decl = (jclass)CallObj(env, field, cls, "getDeclaringClass", "()Ljava/lang/Class;");
-            if (decl.IsNull)
-                return "";
-            string declDesc = GetClassDescriptor(env, decl);
-            env->DeleteLocalRef(decl);
-            string name = JniHelper.ToString(env, CallObj(env, field, cls, "getName", "()Ljava/lang/String;")) ?? "";
-            jclass type = (jclass)CallObj(env, field, cls, "getType", "()Ljava/lang/Class;");
-            string typeDesc = GetClassDescriptor(env, type);
-            if (!type.IsNull)
-                env->DeleteLocalRef(type);
-            return $"{declDesc}->{name}:{typeDesc}";
+                return null;
+            });
         }
     }
 }

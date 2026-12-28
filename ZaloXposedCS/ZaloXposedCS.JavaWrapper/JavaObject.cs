@@ -1,0 +1,182 @@
+﻿using EHVN.ZaloXposedCS.JavaNativeBridge;
+using EHVN.ZaloXposedCS.JavaNativeBridge.Helpers;
+using EHVN.ZaloXposedCS.JavaWrapper.java.lang;
+using System;
+using static System.Runtime.InteropServices.JavaScript.JSType;
+
+namespace EHVN.ZaloXposedCS.JavaWrapper;
+
+/// <summary>
+/// java.lang.Object
+/// </summary>
+public unsafe class JavaObject : IDisposable
+{
+    protected JNIEnv* env;
+    protected jclass clazz;
+    protected jobject javaObject;
+
+    public JavaObject(JNIEnv* env, jobject javaObject, string expectedClassName = "")
+    {
+        ArgumentNullException.ThrowIfNull(env);
+        if (javaObject == default)
+            throw new ArgumentNullException(nameof(javaObject));
+        this.javaObject = env->NewGlobalRef(javaObject);
+        clazz = (jclass)env->NewGlobalRef(env->GetObjectClass(javaObject));
+        if (!string.IsNullOrEmpty(expectedClassName))
+        {
+            bool isClassMatch = false;
+            string className;
+            using JniHelper helper = new JniHelper(env);
+            // DO NOT use java.lang.Class wrapper here
+            // it will cause infinite recursion
+            jclass clazzz = env->GetObjectClass(javaObject);
+            jclass classClass = env->FindClass("java/lang/Class");
+            jmethodID getName = env->GetMethodID(classClass, "getName", "()Ljava/lang/String;");
+            do
+            {
+                className = helper.ToString(env->CallObjectMethod(clazzz, getName)) ?? "";
+                if (className == expectedClassName)
+                {
+                    isClassMatch = true;
+                    break;
+                }
+                clazzz = env->GetSuperclass(clazzz);
+            }
+            while (clazzz != default);
+            if (!isClassMatch)
+                throw new Exception($"Expected class {expectedClassName}, but got {className}");
+        }
+        this.env = env;
+    }
+
+    public Class getClass()
+    {
+        ThrowIfDisposed();
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getClass", "()Ljava/lang/Class;");
+        jobject classObject = env->CallObjectMethod(javaObject, m);
+        return new Class(env, classObject);
+    }
+
+    public jvalue Unbox()
+    {
+        if (TryUnbox("java/lang/Boolean", "booleanValue", "()Z", mid => env->CallBooleanMethod(javaObject, mid), out jvalue result))
+            return result;
+        if (TryUnbox("java/lang/Byte", "byteValue", "()B", mid => env->CallByteMethod(javaObject, mid), out result))
+            return result;
+        if (TryUnbox("java/lang/Character", "charValue", "()C", mid => env->CallCharMethod(javaObject, mid), out result))
+            return result;
+        if (TryUnbox("java/lang/Short", "shortValue", "()S", mid => env->CallShortMethod(javaObject, mid), out result))
+            return result;
+        if (TryUnbox("java/lang/Integer", "intValue", "()I", mid => env->CallIntMethod(javaObject, mid), out result))
+            return result;
+        if (TryUnbox("java/lang/Long", "longValue", "()J", mid => env->CallLongMethod(javaObject, mid), out result))
+            return result;
+        if (TryUnbox("java/lang/Float", "floatValue", "()F", mid => env->CallFloatMethod(javaObject, mid), out result))
+            return result;
+        if (TryUnbox("java/lang/Double", "doubleValue", "()D", mid => env->CallDoubleMethod(javaObject, mid), out result))
+            return result;
+        return default;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        ThrowIfDisposed();
+        if (ReferenceEquals(this, obj))
+            return true;
+        if (obj is not JavaObject other)
+            return false;
+        other.ThrowIfDisposed();
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "equals", "(Ljava/lang/Object;)Z");
+        return env->CallBooleanMethod(javaObject, m, other.javaObject);
+    }
+
+    public override int GetHashCode()
+    {
+        ThrowIfDisposed();
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "hashCode", "()I");
+        return env->CallIntMethod(javaObject, m);
+    }
+
+    public override string ToString()
+    {
+        ThrowIfDisposed();
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "toString", "()Ljava/lang/String;");
+        jstring jstr = (jstring)env->CallObjectMethod(javaObject, m);
+        return ReadString(env, jstr) ?? "";
+    }
+
+    bool TryUnbox(string clsName, string methodName, string sig, Func<jmethodID, jvalue> callFn, out jvalue result)
+    {
+        result = default;
+        using JniHelper helper = new JniHelper(env);
+        jclass cls = env->FindClass(clsName);
+        if (cls == default || env->ExceptionCheck())
+        {
+            env->ExceptionClear();
+            return false;
+        }
+        bool isInstance = env->IsInstanceOf(javaObject, cls);
+        if (env->ExceptionCheck())
+        {
+            env->ExceptionClear();
+            return false;
+        }
+        if (!isInstance)
+            return false;
+        jmethodID mid = env->GetMethodID(cls, methodName, sig);
+        if (mid == default || env->ExceptionCheck())
+        {
+            env->ExceptionClear();
+            return false;
+        }
+        result = callFn(mid);
+        if (env->ExceptionCheck())
+        {
+            env->ExceptionClear();
+            return false;
+        }
+        return true;
+    }
+
+    public void Dispose()
+    {
+        if (javaObject == default)
+            return;
+        env->DeleteGlobalRef(javaObject);
+        env->DeleteGlobalRef(clazz);
+        javaObject = default;
+        clazz = default;
+        GC.SuppressFinalize(this);
+    }
+
+    protected void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(javaObject == default, this);
+
+    public static implicit operator jobject(JavaObject wrapper) => wrapper.javaObject;
+    public static implicit operator jvalue(JavaObject wrapper) => wrapper.javaObject;
+
+    static string? ReadString(JNIEnv* env, jstring str)
+    {
+        ArgumentNullException.ThrowIfNull(env);
+        if (str == default)
+            return null;
+        int length = env->GetStringLength(str);
+        ushort* chars = env->GetStringChars(str, null);
+        if (chars == null)
+        {
+            env->ExceptionClear();
+            throw new OutOfMemoryException("GetStringChars failed");
+        }
+        try
+        {
+            return new string((char*)chars, 0, length);
+        }
+        finally
+        {
+            env->ReleaseStringChars(str, chars);
+        }
+    }
+}

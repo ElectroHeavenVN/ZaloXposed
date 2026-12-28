@@ -2,6 +2,7 @@
 using EHVN.ZaloXposedCS.JavaNativeBridge.Helpers;
 using EHVN.ZaloXposedCS.JavaWrapper.android.content.res;
 using EHVN.ZaloXposedCS.JavaWrapper.java.lang;
+using EHVN.ZaloXposedCS.JavaWrapper.org.luckypray.dexkit;
 using System;
 using System.IO;
 
@@ -31,6 +32,8 @@ internal class ZaloXposedGlobalContext
     public static ClassLoader GetClassLoader() => classLoader;
     static AssetManager assetManager;
     public static AssetManager GetAssetManager() => assetManager;
+    static DexKitBridge bridge;
+    public static DexKitBridge GetBridge() => bridge;
 
     public static string GetZaloXposedDir() => Path.Combine(zaloAppDataDir, "files", "ZaloXposed");
 
@@ -51,5 +54,13 @@ internal class ZaloXposedGlobalContext
         currentZaloXposedVersionCode = env->CallStaticIntMethod(clazz, env->GetStaticMethodID(clazz, "getCurrentZaloXposedVersionCode", "()I"));
         classLoader = new ClassLoader(env, env->GetStaticObjectField(clazz, env->GetStaticFieldID(clazz, "classLoader", "Ljava/lang/ClassLoader;")));
         assetManager = new AssetManager(env, env->GetStaticObjectField(clazz, env->GetStaticFieldID(clazz, "assetManager", "Landroid/content/res/AssetManager;")));
+        // We need the shared DexKitBridge instance from Java side
+        // because the C++ side also use it 
+        // and DexKit is not thread-safe
+        jobject bridgeObj = env->GetStaticObjectField(clazz, env->GetStaticFieldID(clazz, "bridge", "Lorg/luckypray/dexkit/DexKitBridge;"));
+        jclass dexkitBridge = env->GetObjectClass(bridgeObj);
+        jfieldID token = env->GetFieldID(dexkitBridge, "token", "J");
+        nint nativePtr = (nint)env->GetLongField(bridgeObj, token);
+        bridge = new DexKitBridge(env, nativePtr);
     }
 }

@@ -8,7 +8,7 @@ namespace EHVN.ZaloXposedCS.JavaWrapper.java.lang;
 /// <summary>
 /// java.lang.Class
 /// </summary>
-public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaClassWrapper(env, javaObject, "java.lang.Class")
+public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, javaObject, "java.lang.Class")
 {
     public string getName()
     {
@@ -68,6 +68,118 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaClassWrapper(en
         }
     }
 
+    public Field[] getDeclaredFields()
+    {
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getDeclaredFields", "()[Ljava/lang/reflect/Field;");
+        jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
+        JniHelper.ThrowIfException(env);    // SecurityException
+        int length = env->GetArrayLength(result);
+        Field[] fields = new Field[length];
+        for (int i = 0; i < length; ++i)
+        {
+            jobject fieldObj = env->GetObjectArrayElement(result, i);
+            fields[i] = new Field(env, fieldObj);
+        }
+        return fields;
+    }
+
+    public Class[] getInterfaces()
+    {
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getInterfaces", "()[Ljava/lang/Class;");
+        jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
+        int length = env->GetArrayLength(result);
+        Class[] interfaces = new Class[length];
+        for (int i = 0; i < length; ++i)
+        {
+            jobject interfaceObj = env->GetObjectArrayElement(result, i);
+            interfaces[i] = new Class(env, interfaceObj);
+        }
+        return interfaces;
+    }
+
+    public Class getSuperclass()
+    {
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getSuperclass", "()Ljava/lang/Class;");
+        jobject result = env->CallObjectMethod(javaObject, m);
+        return new Class(env, result);
+    }
+
+    public Constructor[] getDeclaredConstructors()
+    {
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getDeclaredConstructors", "()[Ljava/lang/reflect/Constructor;");
+        jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
+        JniHelper.ThrowIfException(env);    // SecurityException
+        int length = env->GetArrayLength(result);
+        Constructor[] constructors = new Constructor[length];
+        for (int i = 0; i < length; ++i)
+        {
+            jobject constructorObj = env->GetObjectArrayElement(result, i);
+            constructors[i] = new Constructor(env, constructorObj);
+        }
+        return constructors;
+    }
+
+    public Method[] getDeclaredMethods()
+    {
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getDeclaredMethods", "()[Ljava/lang/reflect/Method;");
+        jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
+        JniHelper.ThrowIfException(env);    // SecurityException
+        int length = env->GetArrayLength(result);
+        Method[] methods = new Method[length];
+        for (int i = 0; i < length; ++i)
+        {
+            jobject methodObj = env->GetObjectArrayElement(result, i);
+            methods[i] = new Method(env, methodObj);
+        }
+        return methods;
+    }
+
+    public Method getMethod(string name, params Class[] parameterTypes)
+    {
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;");
+        jobjectArray paramClasses = env->NewObjectArray(parameterTypes.Length, clazz, default);
+        for (int i = 0; i < parameterTypes.Length; ++i)
+        {
+            env->SetObjectArrayElement(paramClasses, i, parameterTypes[i]);
+            JniHelper.ThrowIfException(env);
+        }
+        fixed (char* namePtr = name)
+        {
+            jstring jname = env->NewString((ushort*)namePtr, name.Length);
+            if (jname == default)
+                throw new OutOfMemoryException("Failed to allocate Java string");
+            jobject result = env->CallObjectMethod(javaObject, m, jname, paramClasses);
+            JniHelper.ThrowIfException(env);    // NoSuchMethodException, SecurityException
+            return new Method(env, result);
+        }
+    }
+
+    public string getDescriptor()
+    {
+        string name = getName();
+        if (string.IsNullOrEmpty(name))
+            return "";
+        return name switch
+        {
+            "void" => "V",
+            "boolean" => "Z",
+            "byte" => "B",
+            "char" => "C",
+            "short" => "S",
+            "int" => "I",
+            "long" => "J",
+            "float" => "F",
+            "double" => "D",
+            _ => name.StartsWith('[') ? name.Replace('.', '/') : $"L{name.Replace('.', '/')};"
+        };
+    }
+
     public static Class forName(JNIEnv* env, string name, bool initialize, ClassLoader loader)
     {
         using JniHelper helper = new JniHelper(env);
@@ -98,4 +210,6 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaClassWrapper(en
             return new Class(env, result);
         }
     }
+
+    public static implicit operator jclass(Class wrapper) => wrapper.javaObject == default ? default : (jclass)wrapper.javaObject;
 }

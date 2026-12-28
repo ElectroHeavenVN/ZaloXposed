@@ -1,30 +1,63 @@
 ﻿using EHVN.ZaloXposedCS.JavaNativeBridge;
 using EHVN.ZaloXposedCS.JavaNativeBridge.Helpers;
+using System;
 
 namespace EHVN.ZaloXposedCS.JavaWrapper.java.lang.reflect;
 
 /// <summary>
 /// java.lang.reflect.Method
 /// </summary>
-public unsafe class Method(JNIEnv* env, jobject javaObject) : JavaClassWrapper(env, javaObject, "java.lang.reflect.Method")
+public unsafe class Method(JNIEnv* env, jobject javaObject) : Executable(env, javaObject, "java.lang.reflect.Method")
 {
-    public Class getDeclaringClass()
+    public override Class getDeclaringClass()
     {
         using JniHelper helper = new JniHelper(env);
         jmethodID m = env->GetMethodID(clazz, "getDeclaringClass", "()Ljava/lang/Class;");
         return new Class(env, env->CallObjectMethod(javaObject, m));
     }
 
-    public string getName()
+    public override string getName()
     {
         using JniHelper helper = new JniHelper(env);
         jmethodID m = env->GetMethodID(clazz, "getName", "()Ljava/lang/String;");
         return helper.ToString(env->CallObjectMethod(javaObject, m)) ?? "";
     }
 
-    public void setAccessible(bool flag)
+    public JavaObject invoke(jobject inst, params jobject[] args)
     {
-        jmethodID m = env->GetMethodID(clazz, "setAccessible", "(Z)V");
-        env->CallVoidMethod(javaObject, m, flag);
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;");
+        jclass objectClass = env->FindClass("java/lang/Object");
+        jobjectArray argArray = env->NewObjectArray(args.Length, objectClass, default);
+        for (int i = 0; i < args.Length; i++)
+            env->SetObjectArrayElement(argArray, i, args[i]);
+        jobject result = env->CallObjectMethod(javaObject, m, inst, argArray);
+        JniHelper.ThrowIfException(env);    //IllegalAccessException, IllegalArgumentException, InvocationTargetException
+        return new JavaObject(env, result);
     }
+
+    public override Class[] getParameterTypes()
+    {
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getParameterTypes", "()[Ljava/lang/Class;");
+        jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
+        int length = env->GetArrayLength(result);
+        Class[] parameterTypes = new Class[length];
+        for (int i = 0; i < length; i++)
+        {
+            jobject obj = env->GetObjectArrayElement(result, i);
+            parameterTypes[i] = new Class(env, obj);
+        }
+        return parameterTypes;
+    }
+
+    public Class getReturnType()
+    {
+        using JniHelper helper = new JniHelper(env);
+        jmethodID m = env->GetMethodID(clazz, "getReturnType", "()Ljava/lang/Class;");
+        jobject result = env->CallObjectMethod(javaObject, m);
+        return new Class(env, result);
+    }
+
+    public static implicit operator jmethodID(Method wrapper) => wrapper.javaObject == default ? default : wrapper.env->FromReflectedMethod(wrapper.javaObject);
 }
