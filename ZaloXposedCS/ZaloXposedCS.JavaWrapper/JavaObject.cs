@@ -58,6 +58,22 @@ public unsafe class JavaObject : IDisposable
         throw new InvalidOperationException($"No converter registered for {typeof(T).Name}.");
     }
 
+    public void ChangeEnv(JNIEnv* newEnv)
+    {
+        ThrowIfDisposed();
+        if (newEnv == default)
+            throw new ArgumentNullException(nameof(newEnv));
+        if (newEnv == env)
+            return;
+        jobject newGlobalRef = newEnv->NewGlobalRef(javaObject);
+        jclass newClazz = (jclass)newEnv->NewGlobalRef(env->GetObjectClass(javaObject));
+        env->DeleteGlobalRef(javaObject);
+        env->DeleteGlobalRef(clazz);
+        javaObject = newGlobalRef;
+        clazz = newClazz;
+        env = newEnv;
+    }
+
     public override bool Equals(object? obj)
     {
         ThrowIfDisposed();
