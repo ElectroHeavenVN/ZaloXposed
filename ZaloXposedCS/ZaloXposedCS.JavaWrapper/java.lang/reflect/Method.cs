@@ -12,21 +12,21 @@ public unsafe class Method(JNIEnv* env, jobject javaObject) : Executable(env, ja
     public override Class getDeclaringClass()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaringClass", "()Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaringClass", "()Ljava/lang/Class;");
         return new Class(env, env->CallObjectMethod(javaObject, m));
     }
 
     public override string getName()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getName", "()Ljava/lang/String;");
+        jmethodID m = env->GetMethodID(javaClass, "getName", "()Ljava/lang/String;");
         return helper.ToString(env->CallObjectMethod(javaObject, m)) ?? "";
     }
 
     public JavaObject? invoke(JavaObject? inst, params JavaObject[] args)
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;");
+        jmethodID m = env->GetMethodID(javaClass, "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;");
         jclass objectClass = env->FindClass("java/lang/Object");
         jobjectArray argArray = env->NewObjectArray(args.Length, objectClass, default);
         for (int i = 0; i < args.Length; i++)
@@ -41,7 +41,7 @@ public unsafe class Method(JNIEnv* env, jobject javaObject) : Executable(env, ja
     public override Class[] getParameterTypes()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getParameterTypes", "()[Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getParameterTypes", "()[Ljava/lang/Class;");
         jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
         int length = env->GetArrayLength(result);
         Class[] parameterTypes = new Class[length];
@@ -56,7 +56,7 @@ public unsafe class Method(JNIEnv* env, jobject javaObject) : Executable(env, ja
     public Class getReturnType()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getReturnType", "()Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getReturnType", "()Ljava/lang/Class;");
         jobject result = env->CallObjectMethod(javaObject, m);
         return new Class(env, result);
     }

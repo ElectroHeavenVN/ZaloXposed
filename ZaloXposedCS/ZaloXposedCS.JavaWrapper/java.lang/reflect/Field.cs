@@ -12,28 +12,28 @@ public unsafe class Field(JNIEnv* env, jobject javaObject) : AccessibleObject(en
     public Class getDeclaringClass()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaringClass", "()Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaringClass", "()Ljava/lang/Class;");
         return new Class(env, env->CallObjectMethod(javaObject, m));
     }
 
     public string getName()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getName", "()Ljava/lang/String;");
+        jmethodID m = env->GetMethodID(javaClass, "getName", "()Ljava/lang/String;");
         return helper.ToString(env->CallObjectMethod(javaObject, m)) ?? "";
     }
 
     public Class getType()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getType", "()Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getType", "()Ljava/lang/Class;");
         return new Class(env, env->CallObjectMethod(javaObject, m));
     }
 
     public JavaObject? get(JavaObject? inst)
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "get", "(Ljava/lang/Object;)Ljava/lang/Object;");
+        jmethodID m = env->GetMethodID(javaClass, "get", "(Ljava/lang/Object;)Ljava/lang/Object;");
         jobject result = env->CallObjectMethod(javaObject, m, inst);
         JniHelper.ThrowIfException(env);    //IllegalArgumentException, IllegalAccessException
         if (result == default)
@@ -44,7 +44,7 @@ public unsafe class Field(JNIEnv* env, jobject javaObject) : AccessibleObject(en
     public Modifier getModifiers()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getModifiers", "()I");
+        jmethodID m = env->GetMethodID(javaClass, "getModifiers", "()I");
         int result = env->CallIntMethod(javaObject, m);
         return (Modifier)result;
     }

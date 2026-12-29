@@ -17,7 +17,7 @@ public unsafe class Thread(JNIEnv* env, jobject javaObject) : JavaObject(env, ja
     public ClassLoader? getContextClassLoader()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getContextClassLoader", "()Ljava/lang/ClassLoader;");
+        jmethodID m = env->GetMethodID(javaClass, "getContextClassLoader", "()Ljava/lang/ClassLoader;");
         jobject result = env->CallObjectMethod(javaObject, m);
         if (result.IsNull)
             return null;

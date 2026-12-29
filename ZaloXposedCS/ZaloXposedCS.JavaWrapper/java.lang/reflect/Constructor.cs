@@ -11,21 +11,21 @@ public unsafe class Constructor(JNIEnv* env, jobject javaObject) : Executable(en
     public override Class getDeclaringClass()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaringClass", "()Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaringClass", "()Ljava/lang/Class;");
         return new Class(env, env->CallObjectMethod(javaObject, m));
     }
 
     public override string getName()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getName", "()Ljava/lang/String;");
+        jmethodID m = env->GetMethodID(javaClass, "getName", "()Ljava/lang/String;");
         return helper.ToString(env->CallObjectMethod(javaObject, m)) ?? "";
     }
 
     public override Class[] getParameterTypes()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getParameterTypes", "()[Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getParameterTypes", "()[Ljava/lang/Class;");
         jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
         int length = env->GetArrayLength(result);
         Class[] parameterTypes = new Class[length];

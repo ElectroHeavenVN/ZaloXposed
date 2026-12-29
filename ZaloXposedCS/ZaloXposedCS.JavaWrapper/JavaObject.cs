@@ -12,9 +12,17 @@ namespace EHVN.ZaloXposedCS.JavaWrapper;
 public unsafe class JavaObject : IDisposable
 {
     protected internal JNIEnv* env;
-    protected internal jclass clazz;
+    /// <summary>
+    /// The Java class reference for this object.
+    /// </summary>
+    protected internal jclass javaClass;
+    /// <summary>
+    /// The Java object reference.
+    /// </summary>
     protected internal jobject javaObject;
     static readonly Dictionary<Type, Delegate> converters = [];
+
+    protected JavaObject() { }
 
     public JavaObject(JNIEnv* env, jobject javaObject, string expectedClassName = "") => Load(env, javaObject, expectedClassName);
 
@@ -22,7 +30,7 @@ public unsafe class JavaObject : IDisposable
     {
         ThrowIfDisposed();
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getClass", "()Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getClass", "()Ljava/lang/Class;");
         jobject classObject = env->CallObjectMethod(javaObject, m);
         return new Class(env, classObject);
     }
@@ -68,11 +76,13 @@ public unsafe class JavaObject : IDisposable
         jobject newGlobalRef = newEnv->NewGlobalRef(javaObject);
         jclass newClazz = (jclass)newEnv->NewGlobalRef(env->GetObjectClass(javaObject));
         env->DeleteGlobalRef(javaObject);
-        env->DeleteGlobalRef(clazz);
+        env->DeleteGlobalRef(javaClass);
         javaObject = newGlobalRef;
-        clazz = newClazz;
+        javaClass = newClazz;
         env = newEnv;
     }
+
+    public JNIEnv* GetEnv() => env;
 
     public override bool Equals(object? obj)
     {
@@ -83,7 +93,7 @@ public unsafe class JavaObject : IDisposable
             return false;
         other.ThrowIfDisposed();
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "equals", "(Ljava/lang/Object;)Z");
+        jmethodID m = env->GetMethodID(javaClass, "equals", "(Ljava/lang/Object;)Z");
         return env->CallBooleanMethod(javaObject, m, other.javaObject);
     }
 
@@ -91,7 +101,7 @@ public unsafe class JavaObject : IDisposable
     {
         ThrowIfDisposed();
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "hashCode", "()I");
+        jmethodID m = env->GetMethodID(javaClass, "hashCode", "()I");
         return env->CallIntMethod(javaObject, m);
     }
 
@@ -99,7 +109,7 @@ public unsafe class JavaObject : IDisposable
     {
         ThrowIfDisposed();
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "toString", "()Ljava/lang/String;");
+        jmethodID m = env->GetMethodID(javaClass, "toString", "()Ljava/lang/String;");
         jstring jstr = (jstring)env->CallObjectMethod(javaObject, m);
         return ReadString(env, jstr) ?? "";
     }
@@ -142,21 +152,21 @@ public unsafe class JavaObject : IDisposable
         if (javaObject == default)
             return;
         env->DeleteGlobalRef(javaObject);
-        env->DeleteGlobalRef(clazz);
+        env->DeleteGlobalRef(javaClass);
         javaObject = default;
-        clazz = default;
+        javaClass = default;
         GC.SuppressFinalize(this);
     }
 
     protected void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(javaObject == default, this);
 
-    private void Load(JNIEnv* env, jobject javaObject, string expectedClassName)
+    protected void Load(JNIEnv* env, jobject javaObject, string expectedClassName)
     {
         ArgumentNullException.ThrowIfNull(env);
         if (javaObject == default)
             throw new ArgumentNullException(nameof(javaObject));
         this.javaObject = env->NewGlobalRef(javaObject);
-        clazz = (jclass)env->NewGlobalRef(env->GetObjectClass(javaObject));
+        javaClass = (jclass)env->NewGlobalRef(env->GetObjectClass(javaObject));
         if (!string.IsNullOrEmpty(expectedClassName))
         {
             bool isClassMatch = false;

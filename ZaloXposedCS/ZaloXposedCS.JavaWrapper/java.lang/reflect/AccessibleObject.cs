@@ -7,14 +7,14 @@ public unsafe class AccessibleObject(JNIEnv* env, jobject javaObject, string exp
 {
     public void setAccessible(bool flag)
     {
-        jmethodID m = env->GetMethodID(clazz, "setAccessible", "(Z)V");
+        jmethodID m = env->GetMethodID(javaClass, "setAccessible", "(Z)V");
         env->CallVoidMethod(javaObject, m, flag);
         JniHelper.ThrowIfException(env);
     }
 
     public bool isAccessible()
     {
-        jmethodID m = env->GetMethodID(clazz, "isAccessible", "()Z");
+        jmethodID m = env->GetMethodID(javaClass, "isAccessible", "()Z");
         return env->CallBooleanMethod(javaObject, m);
     }
 }

@@ -13,14 +13,14 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public string getName()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getName", "()Ljava/lang/String;");
+        jmethodID m = env->GetMethodID(javaClass, "getName", "()Ljava/lang/String;");
         return helper.ToString(env->CallObjectMethod(javaObject, m)) ?? "";
     }
 
     public Field getDeclaredField(string name)
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaredField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;");
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaredField", "(Ljava/lang/String;)Ljava/lang/reflect/Field;");
         fixed (char* namePtr = name)
         {
             jstring jname = env->NewString((ushort*)namePtr, name.Length);
@@ -35,8 +35,8 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public Constructor getDeclaredConstructor(params Class[] parameterTypes)
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaredConstructor", "([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;");
-        jobjectArray paramClasses = env->NewObjectArray(parameterTypes.Length, clazz, default);
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaredConstructor", "([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;");
+        jobjectArray paramClasses = env->NewObjectArray(parameterTypes.Length, javaClass, default);
         for (int i = 0; i < parameterTypes.Length; ++i)
         {
             env->SetObjectArrayElement(paramClasses, i, parameterTypes[i]);
@@ -50,8 +50,8 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public Method getDeclaredMethod(string name, params Class[] parameterTypes)
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaredMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;");
-        jobjectArray paramClasses = env->NewObjectArray(parameterTypes.Length, clazz, default);
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaredMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;");
+        jobjectArray paramClasses = env->NewObjectArray(parameterTypes.Length, javaClass, default);
         for (int i = 0; i < parameterTypes.Length; ++i)
         {
             env->SetObjectArrayElement(paramClasses, i, parameterTypes[i]);
@@ -71,7 +71,7 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public Field[] getDeclaredFields()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaredFields", "()[Ljava/lang/reflect/Field;");
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaredFields", "()[Ljava/lang/reflect/Field;");
         jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
         JniHelper.ThrowIfException(env);    // SecurityException
         int length = env->GetArrayLength(result);
@@ -87,7 +87,7 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public Class[] getInterfaces()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getInterfaces", "()[Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getInterfaces", "()[Ljava/lang/Class;");
         jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
         int length = env->GetArrayLength(result);
         Class[] interfaces = new Class[length];
@@ -102,7 +102,7 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public Class getSuperclass()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getSuperclass", "()Ljava/lang/Class;");
+        jmethodID m = env->GetMethodID(javaClass, "getSuperclass", "()Ljava/lang/Class;");
         jobject result = env->CallObjectMethod(javaObject, m);
         return new Class(env, result);
     }
@@ -110,7 +110,7 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public Constructor[] getDeclaredConstructors()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaredConstructors", "()[Ljava/lang/reflect/Constructor;");
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaredConstructors", "()[Ljava/lang/reflect/Constructor;");
         jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
         JniHelper.ThrowIfException(env);    // SecurityException
         int length = env->GetArrayLength(result);
@@ -126,7 +126,7 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public Method[] getDeclaredMethods()
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getDeclaredMethods", "()[Ljava/lang/reflect/Method;");
+        jmethodID m = env->GetMethodID(javaClass, "getDeclaredMethods", "()[Ljava/lang/reflect/Method;");
         jobjectArray result = (jobjectArray)env->CallObjectMethod(javaObject, m);
         JniHelper.ThrowIfException(env);    // SecurityException
         int length = env->GetArrayLength(result);
@@ -142,8 +142,8 @@ public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, jav
     public Method getMethod(string name, params Class[] parameterTypes)
     {
         using JniHelper helper = new JniHelper(env);
-        jmethodID m = env->GetMethodID(clazz, "getMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;");
-        jobjectArray paramClasses = env->NewObjectArray(parameterTypes.Length, clazz, default);
+        jmethodID m = env->GetMethodID(javaClass, "getMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;");
+        jobjectArray paramClasses = env->NewObjectArray(parameterTypes.Length, javaClass, default);
         for (int i = 0; i < parameterTypes.Length; ++i)
         {
             env->SetObjectArrayElement(paramClasses, i, parameterTypes[i]);

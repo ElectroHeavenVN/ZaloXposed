@@ -1,5 +1,6 @@
 ﻿using EHVN.ZaloXposedCS.JavaNativeBridge;
 using EHVN.ZaloXposedCS.JavaWrapper;
+using EHVN.ZaloXposedCS.JavaWrapper.android.content;
 using EHVN.ZaloXposedCS.JavaWrapper.java.lang;
 using EHVN.ZaloXposedCS.JavaWrapper.java.lang.reflect;
 using EHVN.ZaloXposedCS.JavaWrapper.org.luckypray.dexkit;
@@ -19,7 +20,7 @@ internal static class Utils
     static Method? getIsVietnameseMethod;
     static Method? getCurrentThemeMethod;
 
-    public static unsafe void Init(JNIEnv* env)
+    internal static unsafe void Init(JNIEnv* env)
     {
         DexKitBridge bridge = ZaloXposedGlobalContext.GetBridge();
         getIsVietnameseMethod = DexKitCache.GetMethod(env, "Utils_Config_GetIsVietnamese", () => bridge.findMethod(FindMethod.create()
@@ -74,7 +75,7 @@ internal static class Utils
     }
 
 
-    public static string GetCurrentUserInfo()
+    internal static string GetCurrentUserInfo()
     {
         if (getCurrentUserInfoMethod == null)
             return "";
@@ -88,7 +89,7 @@ internal static class Utils
         return "";
     }
 
-    public static List<Field> GetAllFields(Class clazz)
+    internal static List<Field> GetAllFields(Class clazz)
     {
         List<Field> fields = [];
         Class c = clazz;
@@ -100,7 +101,7 @@ internal static class Utils
         return fields;
     }
 
-    public static bool IsEnglish()
+    internal static bool IsEnglish()
     {
         if (getIsVietnameseMethod == null)
             return true;
@@ -115,7 +116,7 @@ internal static class Utils
         return true;
     }
 
-    public static int GetCurrentTheme()
+    internal static int GetCurrentTheme()
     {
         if (getCurrentThemeMethod == null)
             return -1;
@@ -128,4 +129,6 @@ internal static class Utils
         catch (Exception e) { Log.E(e); }
         return -1;
     }
+
+    internal static void RestartApp(Context context) => JavaBridge.RestartApp(context);
 }
