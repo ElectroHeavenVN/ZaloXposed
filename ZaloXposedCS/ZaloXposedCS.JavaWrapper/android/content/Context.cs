@@ -12,7 +12,7 @@ public unsafe class Context(JNIEnv* env, jobject javaObject, string expectedClas
 
     public void startActivity(Intent intent)
     {
-        using JniHelper jniHelper = new JniHelper(env);
+        using JniHelper helper = new JniHelper(env);
         jmethodID m = env->GetMethodID(javaClass, "startActivity", "(Landroid/content/Intent;)V");
         env->CallVoidMethod(javaObject, m, intent);
     }

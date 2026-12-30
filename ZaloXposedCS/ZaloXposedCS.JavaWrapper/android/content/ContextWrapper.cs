@@ -8,9 +8,11 @@ namespace EHVN.ZaloXposedCS.JavaWrapper.android.content;
 /// </summary>
 public unsafe class ContextWrapper(JNIEnv* env, jobject javaObject, string expectedClassName = "android.content.ContextWrapper") : Context(env, javaObject, expectedClassName)
 {
+    static ContextWrapper() => RegisterConverter(source => new ContextWrapper(source.env, source.javaObject));
+
     public Context? getBaseContext()
     {
-        using JniHelper jniHelper = new JniHelper(env);
+        using JniHelper helper = new JniHelper(env);
         jmethodID m = env->GetMethodID(javaClass, "getBaseContext", "()Landroid/content/Context;");
         jobject result = env->CallObjectMethod(javaObject, m);
         if (result.IsNull)

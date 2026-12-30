@@ -8,4 +8,5 @@ namespace EHVN.ZaloXposedCS.JavaWrapper.android.content.res;
 /// </summary>
 public unsafe class AssetManager(JNIEnv* env, jobject javaObject) : JavaObject(env, javaObject, "android.content.res.AssetManager")
 {
+    static AssetManager() => RegisterConverter(source => new AssetManager(source.env, source.javaObject));
 }

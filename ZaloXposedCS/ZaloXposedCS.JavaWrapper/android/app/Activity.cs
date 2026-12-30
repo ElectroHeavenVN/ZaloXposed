@@ -9,4 +9,5 @@ namespace EHVN.ZaloXposedCS.JavaWrapper.android.app;
 /// </summary>
 public unsafe class Activity(JNIEnv* env, jobject javaObject, string expectedClassName = "android.app.Activity") : ContextWrapper(env, javaObject, expectedClassName)
 {
+    static Activity() => RegisterConverter(source => new Activity(source.env, source.javaObject));
 }

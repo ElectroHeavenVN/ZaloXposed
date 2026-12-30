@@ -3,6 +3,7 @@ using EHVN.ZaloXposedCS.JavaNativeBridge.Helpers;
 using EHVN.ZaloXposedCS.JavaWrapper.java.lang;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace EHVN.ZaloXposedCS.JavaWrapper;
 
@@ -20,7 +21,7 @@ public unsafe class JavaObject : IDisposable
     /// The Java object reference.
     /// </summary>
     protected internal jobject javaObject;
-    static readonly Dictionary<Type, Delegate> converters = [];
+    static readonly Dictionary<Type, Func<JavaObject, JavaObject>> converters = [];
 
     protected JavaObject() { }
 
@@ -61,9 +62,45 @@ public unsafe class JavaObject : IDisposable
         ThrowIfDisposed();
         if (this is T direct)
             return direct;
-        if (converters.TryGetValue(typeof(T), out var del) && del is Func<JavaObject, T> converter)
-            return converter(this);
+        if (converters.TryGetValue(typeof(T), out var converter))
+            return (T)converter(this);
         throw new InvalidOperationException($"No converter registered for {typeof(T).Name}.");
+    }
+
+    public static T FromJava<T>(JNIEnv* env, jobject javaObject) where T : JavaObject
+        => (T)FromJava(env, javaObject, typeof(T));
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Trimming", "IL2059:The type passed to the RunClassConstructor is not statically known, Trimmer can't make sure that its static constructor is available.", Justification = "All projects are configured with <TrimmerRootAssembly Include=\"$(TargetName)\" />.")]
+    public static JavaObject FromJava(JNIEnv* env, jobject javaObject, Type targetType)
+    {
+        ArgumentNullException.ThrowIfNull(env);
+        ArgumentNullException.ThrowIfNull(targetType);
+        if (javaObject == default)
+            throw new ArgumentNullException(nameof(javaObject));
+        if (!typeof(JavaObject).IsAssignableFrom(targetType))
+            throw new ArgumentException($"Type {targetType.Name} is not a {nameof(JavaObject)}.", nameof(targetType));
+        if (targetType == typeof(JavaObject))
+            return new JavaObject(env, javaObject);
+        JavaObject source = new JavaObject(env, javaObject);
+        try
+        {
+            if (!converters.TryGetValue(targetType, out var converter))
+            {
+                try
+                {
+                    RuntimeHelpers.RunClassConstructor(targetType.TypeHandle);
+                }
+                catch (TypeInitializationException) { }
+                converters.TryGetValue(targetType, out converter);
+            }
+            if (converter == null)
+                throw new InvalidOperationException($"No converter registered for {targetType.Name}.");
+            return converter(source);
+        }
+        finally
+        {
+            source.Dispose();
+        }
     }
 
     public void ChangeEnv(JNIEnv* newEnv)
@@ -83,6 +120,8 @@ public unsafe class JavaObject : IDisposable
     }
 
     public JNIEnv* GetEnv() => env;
+
+    public jmethodID GetMethodID(string name, string sig) => env->GetMethodID(javaClass, name, sig);
 
     public override bool Equals(object? obj)
     {
@@ -147,7 +186,7 @@ public unsafe class JavaObject : IDisposable
         return true;
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         if (javaObject == default)
             return;
@@ -194,10 +233,10 @@ public unsafe class JavaObject : IDisposable
         this.env = env;
     }
 
-    public static implicit operator jobject(JavaObject wrapper) => wrapper == null ? default : wrapper.javaObject;
-    public static implicit operator jvalue(JavaObject wrapper) => wrapper == null ? default : new jvalue { l = wrapper.javaObject };
+    public static implicit operator jobject(JavaObject? wrapper) => wrapper == null ? default : wrapper.javaObject;
+    public static implicit operator jvalue(JavaObject? wrapper) => wrapper == null ? default : new jvalue { l = wrapper.javaObject };
 
-    public static void RegisterConverter<T>(Func<JavaObject, T> converter) where T : JavaObject => converters[typeof(T)] = converter;
+    public static void RegisterConverter<T>(Func<JavaObject, T> converter) where T : JavaObject => converters[typeof(T)] = source => converter(source);
 
     static string? ReadString(JNIEnv* env, jstring str)
     {

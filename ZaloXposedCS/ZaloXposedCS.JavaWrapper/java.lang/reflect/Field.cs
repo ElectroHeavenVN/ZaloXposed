@@ -52,5 +52,5 @@ public unsafe class Field(JNIEnv* env, jobject javaObject) : AccessibleObject(en
     public string getSignature() => getType().getDescriptor();
     public string getDescriptor() => $"{getDeclaringClass().getDescriptor()}->{getName()}:{getSignature()}";
 
-    public static implicit operator jfieldID(Field wrapper) => (wrapper == null || wrapper.javaObject == default) ? default : wrapper.env->FromReflectedField(wrapper.javaObject);
+    public static implicit operator jfieldID(Field? wrapper) => (wrapper == null || wrapper.javaObject == default) ? default : wrapper.env->FromReflectedField(wrapper.javaObject);
 }

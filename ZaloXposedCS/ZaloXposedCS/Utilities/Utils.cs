@@ -74,7 +74,6 @@ internal static class Utils
             )));
     }
 
-
     internal static string GetCurrentUserInfo()
     {
         if (getCurrentUserInfoMethod == null)

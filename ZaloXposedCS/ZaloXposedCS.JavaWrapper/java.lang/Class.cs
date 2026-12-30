@@ -10,6 +10,8 @@ namespace EHVN.ZaloXposedCS.JavaWrapper.java.lang;
 /// </summary>
 public unsafe class Class(JNIEnv* env, jobject javaObject) : JavaObject(env, javaObject, "java.lang.Class")
 {
+    static Class() => RegisterConverter(source => new Class(source.env, source.javaObject));
+
     public string getName()
     {
         using JniHelper helper = new JniHelper(env);

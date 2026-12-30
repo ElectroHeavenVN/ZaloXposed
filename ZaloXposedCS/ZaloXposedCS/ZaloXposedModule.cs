@@ -1,5 +1,6 @@
 ﻿using EHVN.ZaloXposedCS.Hooks;
 using EHVN.ZaloXposedCS.JavaNativeBridge;
+using EHVN.ZaloXposedCS.JavaWrapper;
 using EHVN.ZaloXposedCS.Logger;
 using EHVN.ZaloXposedCS.Utilities;
 using EHVN.ZaloXposedCS.ZaloJavaWrapper;
@@ -11,7 +12,7 @@ internal static unsafe class ZaloXposedModule
 {
     internal static JavaVM* VM;
 
-    static List<BaseHook> hooks = 
+    static List<BaseHook> hooks =
     [
         //TODO: add hooks here
     ];
@@ -22,8 +23,10 @@ internal static unsafe class ZaloXposedModule
         ZaloXposedGlobalContext.Load(env);
         ZaloJavaWrapperEntry.Load(env, ZaloXposedGlobalContext.GetClassLoader());
         DexKitCache.Load();
-        MorphePatchesDetector.RunDetect(env, ZaloXposedGlobalContext.GetClassLoader());
+        MorphePatchesDetector.RunDetect(env);
+        CSharpFunctionalInterfaceBridge.Initialize(env);
         Utils.Init(env);
+        ExtensionMethods.Init(env);
 
         // last
         DexKitCache.Save();

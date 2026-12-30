@@ -61,5 +61,5 @@ public unsafe class Method(JNIEnv* env, jobject javaObject) : Executable(env, ja
         return new Class(env, result);
     }
 
-    public static implicit operator jmethodID(Method wrapper) => (wrapper == null || wrapper.javaObject == default) ? default : wrapper.env->FromReflectedMethod(wrapper.javaObject);
+    public static implicit operator jmethodID(Method? wrapper) => (wrapper == null || wrapper.javaObject == default) ? default : wrapper.env->FromReflectedMethod(wrapper.javaObject);
 }

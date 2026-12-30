@@ -16,10 +16,11 @@ internal static unsafe class MorphePatchesDetector
 
     public static bool GetDetectionResult() { return detectionResult; }
 
-    public static void RunDetect(JNIEnv* env, ClassLoader classLoader)
+    public static void RunDetect(JNIEnv* env)
     {
         if (isDetectRan)
             return;
+        ClassLoader classLoader = ZaloXposedGlobalContext.GetClassLoader();
         if (DetectZeldrisho(env, classLoader))
         {
             Log.D("Detected Zeldrisho patch");

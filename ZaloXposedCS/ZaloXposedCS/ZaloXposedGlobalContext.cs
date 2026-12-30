@@ -28,12 +28,12 @@ internal class ZaloXposedGlobalContext
     public static int GetCurrentZaloVersionCode() => currentZaloVersionCode;
     static int currentZaloXposedVersionCode;
     public static int GetCurrentZaloXposedVersionCode() => currentZaloXposedVersionCode;
-    static ClassLoader classLoader;
-    public static ClassLoader GetClassLoader() => classLoader;
-    static AssetManager assetManager;
-    public static AssetManager GetAssetManager() => assetManager;
-    static DexKitBridge bridge;
-    public static DexKitBridge GetBridge() => bridge;
+    static ClassLoader? classLoader;
+    public static ClassLoader GetClassLoader() => classLoader ?? throw new Exception("ZaloXposedGlobalContext is not initialized / initialization failed");
+    static AssetManager? assetManager;
+    public static AssetManager GetAssetManager() => assetManager ?? throw new Exception("ZaloXposedGlobalContext is not initialized / initialization failed");
+    static DexKitBridge? bridge;
+    public static DexKitBridge GetBridge() => bridge ?? throw new Exception("ZaloXposedGlobalContext is not initialized / initialization failed");
 
     public static string GetZaloXposedDir() => Path.Combine(zaloAppDataDir, "files", "ZaloXposed");
 
